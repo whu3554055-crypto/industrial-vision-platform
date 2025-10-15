@@ -1,0 +1,4 @@
+# Copilot Full — high cost, user executes manually
+-r requirements-copilot-lite.txt
+dashscope>=1.14.0
+# Optional local: ollama Python client if needed

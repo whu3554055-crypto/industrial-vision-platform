@@ -1,0 +1,4 @@
+# Unified deps — use requirements-local-full.txt on local machine
+-r requirements-cuda.txt
+-r requirements-stations.txt
+-r requirements-copilot-lite.txt
