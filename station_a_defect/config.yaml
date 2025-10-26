@@ -1,0 +1,50 @@
+station: station_a_defect
+task: object_detection
+
+data:
+  root_dir: data/processed/neu_det
+  data_yaml: data/processed/neu_det/data.yaml
+  class_names:
+    - crazing
+    - inclusion
+    - patches
+    - pitted_surface
+    - rolled-in_scale
+    - scratches
+
+model:
+  architecture: yolov8n
+  pretrained: true
+  imgsz: 640
+
+training:
+  epochs: 100
+  batch_size: 16
+  learning_rate: 0.01
+  patience: 20
+  device: 0
+  workers: 4
+  seed: 42
+  mosaic: 1.0
+  mixup: 0.1
+  cos_lr: true
+  amp: true
+  project: results/station_a
+  name: neu_det_v1
+
+evaluation:
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  threshold_sweep:
+    conf: [0.15, 0.25, 0.35, 0.45]
+    iou: [0.4, 0.45, 0.5, 0.55]
+
+export:
+  opset: 12
+  simplify: true
+  dynamic: false
+
+inference:
+  save_txt: true
+  save_conf: true
+  line_width: 2
