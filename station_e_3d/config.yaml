@@ -1,0 +1,10 @@
+station: station_e_3d
+task: height_and_tracking
+
+depth:
+  sample_dir: data/samples/depth
+  plane_distance_threshold_mm: 0.5
+
+tracking:
+  tracker: botsort
+  weights: checkpoints/station_a/best.pt
