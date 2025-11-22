@@ -1,0 +1,13 @@
+mode: lite
+retrieval:
+  top_k: 5
+  chunk_size: 400
+  chunk_overlap: 80
+  embedding_model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+
+llm:
+  provider: dashscope  # template | dashscope | ollama
+  model: qwen2.5-7b-instruct
+
+paths:
+  knowledge_dir: copilot/knowledge
