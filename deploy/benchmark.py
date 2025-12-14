@@ -20,10 +20,19 @@ from ivp.logging_utils import setup_logger
 logger = setup_logger("benchmark")
 
 
+def _init_ort_cuda(ort) -> None:
+    """Load CUDA/cuDNN DLLs from pip packages before CUDA EP init (required on Windows)."""
+    if hasattr(ort, "preload_dlls"):
+        ort.preload_dlls(cuda=True, cudnn=True, msvc=True)
+
+
 def bench_onnx(model_path: Path, runs: int = 50) -> None:
     import onnxruntime as ort
 
+    _init_ort_cuda(ort)
     sess = ort.InferenceSession(str(model_path), providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
+    providers = sess.get_providers()
+    logger.info("ONNX providers: %s", providers)
     input_name = sess.get_inputs()[0].name
     shape = sess.get_inputs()[0].shape
     h = shape[2] if isinstance(shape[2], int) else 640
@@ -39,7 +48,15 @@ def bench_onnx(model_path: Path, runs: int = 50) -> None:
         sess.run(None, {input_name: dummy})
         times.append((time.perf_counter() - t0) * 1000)
 
-    logger.info("ONNX %s — mean %.2f ms, p50 %.2f ms, p95 %.2f ms", model_path.name, statistics.mean(times), statistics.median(times), sorted(times)[int(len(times) * 0.95)])
+    backend = providers[0] if providers else "unknown"
+    logger.info(
+        "ONNX %s [%s] — mean %.2f ms, p50 %.2f ms, p95 %.2f ms",
+        model_path.name,
+        backend,
+        statistics.mean(times),
+        statistics.median(times),
+        sorted(times)[int(len(times) * 0.95)],
+    )
 
 
 def main() -> int:

@@ -190,6 +190,24 @@ python scripts\export_onnx.py --weights ..\..\checkpoints\station_a\best.pt
 python ..\deploy\benchmark.py --model ..\..\checkpoints\station_a\best.onnx
 ```
 
+日志应出现 `ONNX providers: ['CUDAExecutionProvider', ...]`，延迟参考（YOLOv8n @640，RTX 3060 Laptop）：**mean ~9.5 ms**（GPU）。若只有 `CPUExecutionProvider` 或 ~40 ms+，见 §8。
+
+### 5.1 Windows：ONNX Runtime GPU（benchmark 用）
+
+PyTorch 能跑 CUDA **不保证** ONNX GPU 可用。ORT 1.19+ 需要 **CUDA 12.x + cuDNN 9.x** 运行时 DLL。
+
+**推荐安装（venv 内）**：
+
+```powershell
+pip uninstall -y onnxruntime onnxruntime-gpu
+pip install "onnxruntime-gpu[cuda,cudnn]>=1.20.0"
+pip install msvc-runtime
+```
+
+本机已装 **CUDA Toolkit 12.x**（如 12.3.1）通常**不必改版本**；关键是 venv 内 `nvidia-cublas-cu12`、`nvidia-cudnn-cu12` 等 pip 包，且 `deploy/benchmark.py` 会在创建 Session 前调用 `preload_dlls`（Windows 必需）。
+
+踩坑记录：[`docs/journal/2026-06-06-onnxruntime-gpu-windows.md`](docs/journal/2026-06-06-onnxruntime-gpu-windows.md)
+
 OpenVINO（CPU）：
 
 ```powershell
@@ -243,3 +261,4 @@ Lite 无需 API Key。Full 需配置 `.env` 并在 **当前 PowerShell 会话** 
 | PaddleOCR 首次很慢 | 模型会自动下载，需联网 |
 | Open3D import 失败 | `pip install open3d` 单独装 |
 | LangChain 版本冲突 | 使用 `requirements-local-full.txt` 锁定版本 |
+| ONNX benchmark 报 `cublasLt64_12.dll` missing，仍出 ms 数字 | 装 `onnxruntime-gpu[cuda,cudnn]`；确认日志 `providers` 含 `CUDAExecutionProvider`（见 §5.1） |
