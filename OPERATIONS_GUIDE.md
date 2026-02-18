@@ -65,14 +65,24 @@ python station_a_defect\scripts\prepare_neu_det.py --output data\processed\neu_d
 2. 放到 `data/raw/neu_det/` 
 3. 再运行上述 `prepare_neu_det.py --skip-download`
 
-### 工位 B — 标定板
+### 工位 B — 标定（无硬件 / 实拍二选一）
 
-**你来执行**：
+**路线 A — 合成标定（无打印机/相机，推荐先跑通）**：
 
-1. 打印 Charuco 板：运行 `python station_b_measure/scripts/generate_charuco_pdf.py` 生成 PDF（需 `reportlab`，可选）
-2. 或用 OpenCV 文档标准图：`station_b_measure/assets/charuco_board.png`（仓库自带示意图）
-3. 手机/工业相机拍 20+ 张不同角度标定图 → `data/raw/calibration/`
-4. `python station_b_measure/scripts/calibrate.py --input data/raw/calibration`
+```powershell
+python station_b_measure\scripts\generate_synthetic_calibration.py
+python station_b_measure\scripts\measure.py --image data\raw\calibration_synth\synth_000.png
+```
+
+产出：`data/processed/calibration/camera_intrinsics.yaml`（含 `mm_per_pixel`）、`results/station_b/verify_metrics.json`  
+踩坑记录：[`docs/journal/2026-06-06-station-b-calibration-pitfalls.md`](docs/journal/2026-06-06-station-b-calibration-pitfalls.md)
+
+**路线 B — 实拍标定（可选，理解真实踩坑）**：
+
+1. 打印 Charuco 板：`station_b_measure/assets/charuco_board.png`（须 **1:1** 打印，方格 30 mm）
+2. 手机/工业相机拍 20+ 张（每张尽量 ≥18 角点）→ `data/raw/calibration/`
+3. `python station_b_measure/scripts/calibrate.py --input data/raw/calibration`
+4. 诊断：`python station_b_measure/scripts/diagnose_calibration.py --input data/raw/calibration`
 
 ### 工位 D — OCR 合成
 
@@ -217,6 +227,42 @@ python deploy\export_openvino.py --onnx checkpoints\station_a\best.onnx
 
 ---
 
+## 5.2 多工位 Orchestrator
+
+并行跑五工位 verify + demo，并写入 `results/orchestrator/last_run.json`：
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+
+# 默认 mode=all（verify + demo），配置见根 config.yaml orchestrator.mode
+python orchestrator\run_pipeline.py
+
+# 仅 smoke
+python orchestrator\run_pipeline.py --mode verify
+
+# 仅推理 demo（B 测量 / D OCR / E 段差）
+python orchestrator\run_pipeline.py --mode demo
+```
+
+| mode | 内容 |
+|------|------|
+| `verify` | 数据集/标定 smoke、模板匹配、OCR 合成、depth 样本 |
+| `demo` | B 合成标定 + measure、D infer_ocr（PaddleOCR 2.x）、E measure_height |
+| `all` | 以上全部（默认） |
+
+各工位验收指标 JSON：
+
+| 工位 | 路径 |
+|------|------|
+| A | `results/station_a/train_metrics.json` |
+| B | `results/station_b/verify_metrics.json` |
+| D | `results/station_d/verify_metrics.json` |
+| E | `results/station_e/verify_metrics.json` |
+| 汇总 | `results/orchestrator/last_run.json` |
+
+---
+
 ## 6. Copilot
 
 > **Full 模式详细说明（在哪执行、前置、API Key）** →  
@@ -238,7 +284,7 @@ python copilot\scripts\run_demo.py
 python copilot\scripts\run_agent.py
 ```
 
-Lite 无需 API Key。Full 需配置 `.env` 并在 **当前 PowerShell 会话** 设置 `DASHSCOPE_API_KEY`（见 Full 文档）。
+Lite 无需 API Key。Full 需在项目根 `.env` 配置 `DASHSCOPE_API_KEY`；`run_demo.py` / `run_agent.py` 启动时会自动加载 `.env`（亦可用 PowerShell 手动 `Set-Item Env:...`）。
 
 ---
 

@@ -53,18 +53,11 @@ notepad .env
 DASHSCOPE_API_KEY=sk-xxxxxxxxxxxxxxxx
 ```
 
-3. **PowerShell 当前会话加载 Key**（脚本读环境变量，不自动读 `.env` 文件）：
+3. **API Key 加载**：`run_demo.py` / `run_agent.py` 启动时会自动读取项目根 `.env`（`ivp/env_loader.py`）。亦可手动设置当前会话：
 
 ```powershell
 # 方式 A — 手动设置（每次新开终端需重做）
 $env:DASHSCOPE_API_KEY = "sk-xxxxxxxxxxxxxxxx"
-
-# 方式 B — 从 .env 加载到当前会话
-Get-Content .env | ForEach-Object {
-  if ($_ -match '^\s*([^#=]+)=(.+)$') {
-    Set-Item -Path "Env:$($matches[1].Trim())" -Value $matches[2].Trim()
-  }
-}
 
 # 验证
 python -c "import os; print('OK' if os.environ.get('DASHSCOPE_API_KEY') else 'MISSING')"
@@ -77,7 +70,7 @@ python -c "import os; print('OK' if os.environ.get('DASHSCOPE_API_KEY') else 'MI
 ```yaml
 llm:
   provider: dashscope   # 从 template 改为 dashscope
-  model: qwen2.5-7b-instruct   # 或 qwen-max（更强、更贵）
+  model: qwen-plus   # 或 qwen-turbo / qwen-max；qwen2.5-7b-instruct 需在控制台单独开通
 ```
 
 保存后运行 Full RAG Demo。
