@@ -50,7 +50,7 @@ ONNX best.onnx [CUDAExecutionProvider] — mean 9.54 ms, p50 9.27 ms, p95 10.87 
 - [x] 线上 100 epoch（Kaggle）
 - [x] `best.pt` 回本机
 - [x] threshold_sweep + export ONNX + benchmark
-- [ ] （可选）漏检/过杀 20 张难例复盘
+- [x] 漏检/过杀 20 张难例复盘 → [`2026-06-06-station-a-hard-cases.md`](2026-06-06-station-a-hard-cases.md)
 - [ ] （可选）OpenVINO / TensorRT
 
 ---
