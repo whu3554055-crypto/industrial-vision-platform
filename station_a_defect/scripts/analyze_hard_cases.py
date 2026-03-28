@@ -135,15 +135,23 @@ def main() -> int:
     p.add_argument("--match-iou", type=float, default=0.5, help="IoU to count a detection as matched")
     p.add_argument("--conf", type=float, default=None)
     p.add_argument("--iou", type=float, default=None)
+    p.add_argument(
+        "--use-sweep-best",
+        action="store_true",
+        help="Use best mAP50 from threshold_sweep.json instead of config.yaml defaults",
+    )
     args = p.parse_args()
 
     cfg = env_override_data_root(load_yaml(args.config))
     ev = cfg["evaluation"]
-    conf, iou_nms = pick_best_thresholds(
-        ROOT / "results" / "station_a" / "threshold_sweep.json",
-        ev["conf_threshold"],
-        ev["iou_threshold"],
-    )
+    conf = float(ev["conf_threshold"])
+    iou_nms = float(ev["iou_threshold"])
+    if args.use_sweep_best:
+        conf, iou_nms = pick_best_thresholds(
+            ROOT / "results" / "station_a" / "threshold_sweep.json",
+            conf,
+            iou_nms,
+        )
     if args.conf is not None:
         conf = args.conf
     if args.iou is not None:

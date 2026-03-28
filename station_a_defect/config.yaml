@@ -33,8 +33,11 @@ training:
   name: neu_det_v1
 
 evaluation:
+  # 产线推理默认（infer.py / analyze 未传 --conf 时）
+  # 经难例对比 0.15 vs 0.25 拍板：少重复框，见 docs/journal/2026-06-06-station-a-hard-cases.md
   conf_threshold: 0.25
   iou_threshold: 0.45
+  # 下方网格仅用于 val 扫阈；最优 mAP50 在 threshold_sweep.json（conf=0.15,iou=0.55），不作为部署默认
   threshold_sweep:
     conf: [0.15, 0.25, 0.35, 0.45]
     iou: [0.4, 0.45, 0.5, 0.55]

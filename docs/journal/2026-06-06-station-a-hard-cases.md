@@ -2,22 +2,45 @@
 
 **日期**：2026-06-06  
 **权重**：`checkpoints/station_a/best.pt`（Kaggle 100 epoch YOLOv8n）  
-**阈值**：conf=**0.15**、iou_nms=**0.55**（`threshold_sweep.json` 最优 mAP50）  
-**脚本**：`station_a_defect/scripts/analyze_hard_cases.py`
+**脚本**：`station_a_defect/scripts/analyze_hard_cases.py`  
+**产线默认阈值**（已写入 `station_a_defect/config.yaml`）：conf=**0.25**、iou=**0.45**
 
 ---
 
-## 全量 test 指标（271 张）
+## 阈值对比（test 集 271 张）
 
-| 项 | 数值 |
-|----|------|
-| GT 框总数 | 604 |
-| 预测框总数 | 890 |
-| **漏检 FN** | **128** |
-| **过杀 FP** | **414** |
-| 有错图 / 总图 | 202 / 271 |
+| 指标 | A：扫阈最优 mAP50<br>conf=0.15, iou=0.55 | B：产线默认<br>conf=0.25, iou=0.45 | 变化 |
+|------|------------------------------------------|-------------------------------------|------|
+| val mAP50（扫阈） | **0.656** | 0.625 | −0.031 |
+| 预测框总数 | 890 | **629** | −29% |
+| 漏检 FN | **128** | 172 | +44 |
+| 过杀 FP | 414 | **197** | **−52%** |
+| 有错图 / 总图 | 202 / 271 | **171 / 271** | −31 张 |
 
 匹配规则：同类 + IoU≥0.5 算命中；未命中 GT→漏检，未命中预测→过杀。
+
+**结论**：A 偏**召回**（漏检少、mAP 高），但过杀多为同一缺陷的**重复框**；B 偏**过杀控制**，有错图更少，适合人工复检成本高的产线。  
+**拍板**：产线部署采用 **B（0.25 / 0.45）**；若现场反馈漏检多，可降至 conf **0.20** 并加后处理去重框。
+
+### 命令
+
+```powershell
+# A — 扫阈最优 mAP50（分析用，非部署默认）
+python station_a_defect\scripts\analyze_hard_cases.py --use-sweep-best --top-k 20
+
+# B — 产线默认（读 config.yaml：0.25 / 0.45）
+python station_a_defect\scripts\analyze_hard_cases.py --top-k 20
+```
+
+### Top 难例变化（摘要）
+
+| 现象 | A（0.15） | B（0.25） |
+|------|-----------|-----------|
+| 榜首 | crazing_20（FN3+FP7） | inclusion_27（FN3+FP7） |
+| crazing_20 过杀 | FP **7** | FP **4** |
+| 纯漏检样例 | 较少 | 增多，如 inclusion_287（**FN4, FP0**） |
+
+B 下难例更多暴露**真漏检**（crazing / inclusion 密集区），而非重复框。
 
 ---
 
@@ -69,10 +92,10 @@ python station_a_defect\scripts\analyze_hard_cases.py --split test --top-k 20
 
 ## 后续迭代建议
 
-1. **部署阈值**：conf **0.25**、iou **0.45** 作产线默认（牺牲少量 recall 换更少重复 NG）
+1. ~~部署阈值拍板~~ → 已采用 **conf=0.25, iou=0.45**（见 `config.yaml`）
 2. **重标/复核**：Top 20 图中 patches↔inclusion 边界样本人工看一遍
 3. **训练**：对 crazing/rolled-in_scale 过采样或单独加数据增强（低对比度）
-4. **可选**：加 `--conf 0.25` 对比同一 Top 20 的 FN/FP 变化
+4. **后处理**：同类框 IoU 去重，避免为压 FP 再把 conf 降到 0.15
 
 ---
 
