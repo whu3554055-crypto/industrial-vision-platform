@@ -46,6 +46,7 @@ export:
   opset: 12
   simplify: true
   dynamic: false
+  openvino_dir: checkpoints/station_a/openvino
 
 inference:
   save_txt: true
