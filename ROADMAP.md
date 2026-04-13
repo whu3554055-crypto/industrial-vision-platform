@@ -62,10 +62,10 @@
 
 ## Phase 4 — Copilot + Orchestrator（2–3 周）
 
-- [ ] LangChain RAG：SOP 问答 Top-5 命中率自测
+- [x] LangChain RAG：SOP 问答 Top-5 命中率自测（`copilot/scripts/rag_eval.py`）
 - [ ] Agent Tool：读取 `results/station_a/metrics.json` 回答「上周 mAP」
-- [ ] 自动生成检验日报 PDF/HTML
-- [ ] Orchestrator 串联 A→D 多工位假产线
+- [x] 自动生成检验日报 HTML（`orchestrator/generate_report.py`；PDF 可选）
+- [x] Orchestrator 串联 A→E 假产线（`orchestrator/run_production_line.py`）
 
 ---
 
