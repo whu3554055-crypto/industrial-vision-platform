@@ -32,3 +32,9 @@ deploy:
   host: 127.0.0.1
   port: 8080
   default_station: station_a_defect
+  backend: onnx  # pt | onnx | openvino
+  # model_path: checkpoints/station_a/best.onnx  # optional override
+  conf: 0.25
+  iou: 0.45
+  inference_workers: 2
+  queue_size: 32
