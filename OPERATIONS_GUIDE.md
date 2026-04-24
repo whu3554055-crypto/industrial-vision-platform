@@ -289,8 +289,11 @@ cd D:\repo\industrial-vision-platform
 # 可选：生成无缺陷 OK 样例图（A 工位）
 python orchestrator\prepare_ok_part.py
 
-# 串联 A→B→C→D→E
+# 串联 A→B→C→D→E（综合 OK）
 python orchestrator\run_production_line.py
+
+# NG 演示（A 工位 NEU 缺陷图 → 综合 NG）
+python orchestrator\run_production_line.py --config orchestrator\production_line_ng.yaml
 
 # 仅重生成 HTML（已有 production_run.json 时）
 python orchestrator\generate_report.py
