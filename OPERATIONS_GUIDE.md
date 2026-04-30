@@ -242,6 +242,14 @@ python deploy\benchmark.py --model checkpoints\station_a\openvino\best.xml
 
 产出：`checkpoints/station_a/openvino/best.xml` + `best.bin`
 
+延迟预算报告（方向 D）：
+
+```powershell
+python deploy\latency_report.py
+```
+
+产出：`results/deploy/latency_budget.json`、`docs/journal/2026-06-07-latency-budget.md`
+
 ---
 
 ## 5.2 多工位 Orchestrator
