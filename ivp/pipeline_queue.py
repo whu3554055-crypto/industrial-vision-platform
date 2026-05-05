@@ -8,15 +8,18 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from ivp.inference_backend import DefectBackend
+
+BackendFactory = Callable[[], DefectBackend]
 
 
 @dataclass
 class FrameJob:
     job_id: str
     image_path: Path
+    part_id: str = ""
     enqueued_at: float = field(default_factory=time.perf_counter)
 
 
@@ -24,6 +27,7 @@ class FrameJob:
 class FrameResult:
     job_id: str
     image_path: str
+    part_id: str
     detections: list[dict]
     latency_ms: float
     verdict: str  # OK | NG
@@ -35,12 +39,14 @@ class PipelineQueue:
 
     def __init__(
         self,
-        backend: DefectBackend,
+        backend: DefectBackend | BackendFactory,
         *,
         num_workers: int = 2,
         queue_size: int = 32,
     ) -> None:
-        self.backend = backend
+        self._backend_factory: BackendFactory = (
+            backend if callable(backend) else (lambda: backend)
+        )
         self.num_workers = num_workers
         self._queue: queue.Queue[FrameJob | None] = queue.Queue(maxsize=queue_size)
         self._results: dict[str, FrameResult] = {}
@@ -69,9 +75,13 @@ class PipelineQueue:
             t.join(timeout=timeout)
         self._workers.clear()
 
-    def submit(self, image_path: Path) -> str | None:
+    def submit(self, image_path: Path, part_id: str = "") -> str | None:
         """Enqueue frame; returns job_id or None if queue full (backpressure)."""
-        job = FrameJob(job_id=uuid.uuid4().hex[:12], image_path=image_path)
+        job = FrameJob(
+            job_id=uuid.uuid4().hex[:12],
+            image_path=image_path,
+            part_id=part_id or image_path.stem,
+        )
         try:
             self._queue.put(job, block=False)
         except queue.Full:
@@ -96,6 +106,7 @@ class PipelineQueue:
             return out
 
     def _worker_loop(self) -> None:
+        backend = self._backend_factory()
         while self._running:
             try:
                 job = self._queue.get(timeout=0.2)
@@ -105,11 +116,12 @@ class PipelineQueue:
                 break
             t0 = time.perf_counter()
             try:
-                dets = self.backend.predict_file(job.image_path)
+                dets = backend.predict_file(job.image_path)
                 latency = (time.perf_counter() - t0) * 1000
                 result = FrameResult(
                     job_id=job.job_id,
                     image_path=str(job.image_path),
+                    part_id=job.part_id,
                     detections=dets,
                     latency_ms=round(latency, 2),
                     verdict="NG" if dets else "OK",
@@ -119,6 +131,7 @@ class PipelineQueue:
                 result = FrameResult(
                     job_id=job.job_id,
                     image_path=str(job.image_path),
+                    part_id=job.part_id,
                     detections=[],
                     latency_ms=0,
                     verdict="ERROR",
@@ -135,6 +148,7 @@ def simulate_capture(
     *,
     fps: float = 5.0,
     loops: int = 1,
+    parts: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Simulate camera pushing frames at fixed rate."""
     pipeline.start()
@@ -142,9 +156,12 @@ def simulate_capture(
     pending: list[str] = []
     t_start = time.perf_counter()
 
+    items = parts or [{"image": str(p), "part_id": p.stem} for p in image_paths]
+
     for _ in range(loops):
-        for img in image_paths:
-            job_id = pipeline.submit(img)
+        for item in items:
+            img = Path(item["image"])
+            job_id = pipeline.submit(img, part_id=item.get("part_id", img.stem))
             if job_id:
                 pending.append(job_id)
             time.sleep(interval)

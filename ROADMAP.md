@@ -71,10 +71,10 @@
 
 ## Phase 5 — 系统级（高级）
 
-- [ ] 多线程采集+推理队列
-- [ ] DDP 双卡训练对比单卡 speedup
+- [x] 多线程采集+推理队列（`orchestrator/run_queued_line.py` + `ivp/pipeline_queue.py`）
+- [ ] DDP 双卡训练对比单卡 speedup（可选；Kaggle 免费单卡可跳过）
 - [x] 端到端延迟预算（`deploy/latency_report.py`，工位 A GPU ≈10ms）
-- [ ] 维护文档：如何换型（新缺陷类）、如何增量训练
+- [x] 维护文档：换型与增量训练（`docs/operations/CHANGEOVER.md`）
 
 ---
 

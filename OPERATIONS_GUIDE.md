@@ -250,6 +250,17 @@ python deploy\latency_report.py
 
 产出：`results/deploy/latency_budget.json`、`docs/journal/2026-06-07-latency-budget.md`
 
+### 5.5 Phase 5 队列产线（多件并行 A 工位）
+
+```powershell
+python orchestrator\run_queued_line.py
+```
+
+配置：`orchestrator/queued_line_manifest.yaml`（OK/NG 混流）  
+产出：`results/orchestrator/queued_line.json`
+
+换型与增量训练：[`docs/operations/CHANGEOVER.md`](docs/operations/CHANGEOVER.md)
+
 ---
 
 ## 5.2 多工位 Orchestrator
