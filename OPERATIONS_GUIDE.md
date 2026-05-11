@@ -1,6 +1,7 @@
 # 环境与操作指南
 
-> **分工**：本机 = 代码 + `verify_*` + 短推理；线上 = 完整 YOLO 训练、DDP、大模型下载。
+> **项目收尾**：总验收见 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md)  
+> **分工**：本机 = 代码 + `verify_*` + 短推理；线上 = Kaggle 免费 GPU 训练（推荐）。
 
 ---
 
