@@ -1,0 +1,43 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data & artifacts (keep README / samples only)
+data/raw/
+data/processed/
+data/cache/
+runs/
+results/
+checkpoints/
+*.pth
+*.pt
+*.onnx
+*.engine
+*.trt
+wandb/
+
+# Secrets
+.env
+.env.local
+
+# 本地协作文件（保留在工作区，不提交 Git）
+.cursor/
+CURSOR_START.md
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+logs/
+*.log
