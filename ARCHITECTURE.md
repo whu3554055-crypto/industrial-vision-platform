@@ -1,0 +1,104 @@
+# 系统架构
+
+## 1. 总览
+
+```
+                    ┌──────────────────────────────────────┐
+                    │  copilot/  Vision Copilot            │
+                    │  RAG │ Agent Tools │ Report Gen      │
+                    └─────────────────┬────────────────────┘
+                                      │ HTTP / 内部 API
+                    ┌─────────────────▼────────────────────┐
+                    │  orchestrator/                       │
+                    │  任务调度 │ 多线程 │ 结果聚合 │ 日志   │
+                    └─┬───────┬───────┬───────┬───────┬────┘
+                      │       │       │       │       │
+              station_a  station_b  station_c  station_d  station_e
+              defect     measure    locate     ocr        3d_track
+                      │       │       │       │       │
+                      └───────┴───────┴── deploy/ ──────┘
+                              ONNX / OpenVINO / 推理服务
+```
+
+## 2. 共享层 `ivp/`
+
+| 模块 | 职责 |
+|------|------|
+| `config_loader.py` | 加载根 `config.yaml` + 各工位 config，解析相对路径 |
+| `logging_utils.py` | 统一日志格式 |
+| `paths.py` | 数据/模型/结果目录约定 |
+| `metrics_io.py` | JSON 指标读写（训练报告） |
+
+## 3. 工位 A：缺陷检测（YOLO）
+
+**输入**：产线相机 RGB 图  
+**输出**：缺陷 bbox、类别、置信度、NG/OK
+
+```
+data → verify_dataset → train (ultralytics) → eval → export ONNX → infer
+```
+
+关键文件：
+
+- `station_a_defect/config.yaml` — 数据路径、模型、超参
+- `station_a_defect/scripts/train.py` — 封装 ultralytics，支持 DDP 环境变量
+- `station_a_defect/scripts/export_onnx.py`
+- `station_a_defect/scripts/infer.py`
+
+## 4. 工位 B：尺寸测量（OpenCV）
+
+**输入**：标定板 + 标准件图  
+**输出**：物理尺寸 mm、公差判定、CPK 样本
+
+```
+capture → calibrate (Charuco) → measure (sub-pixel edge) → tolerance
+```
+
+## 5. 工位 C：定位引导
+
+**输入**：模板 / 关键点标注  
+**输出**：工件位姿 (x, y, θ)、机器人坐标（手眼标定矩阵）
+
+组合：**OpenCV 模板匹配** + **YOLO-Pose 或关键点模型**（可选升级路径）
+
+## 6. 工位 D：OCR
+
+**输入**：标签 ROI 图  
+**输出**：文本、规则校验（正则 / 校验位）
+
+默认：**PaddleOCR**（工业 OCR 常用）；备选 EasyOCR。
+
+## 7. 工位 E：3D + 跟踪
+
+**3D**：深度图 → 平面拟合 → 高度差/段差  
+**跟踪**：BoT-SORT / Ultralytics track 模式（工位 A 模型复用）
+
+## 8. Copilot 层
+
+| 模块 | 技术 |
+|------|------|
+| 规范 RAG | LangChain + BM25 + FAISS（与 LLM-Train task2 同思路，换知识库） |
+| Agent | LangChain Tools：查日志、查指标、改 config 建议 |
+| 报告 | Jinja2 模板 + 可选 LLM 润色 |
+
+## 9. 部署层 `deploy/`
+
+- `inference_server.py` — FastAPI，统一 `/inspect` 入口
+- `benchmark.py` — batch size vs latency
+- TensorRT / OpenVINO 脚本（Windows 上 OpenVINO 优先）
+
+## 10. 配置约定
+
+- 根 `config.yaml`：全局路径、Copilot、Orchestrator
+- 各工位 `config.yaml`：仅本工位参数
+- 环境变量覆盖：`DATA_ROOT`、`MODEL_PATH`、`RUNS_DIR`
+
+## 11. 数据目录
+
+```
+data/
+├── raw/           # 原始下载（gitignore）
+├── processed/     # YOLO 格式、标定结果
+├── samples/       # 小样本，用于本机 verify（可入库）
+└── README.md
+```
