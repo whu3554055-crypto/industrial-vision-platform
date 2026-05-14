@@ -1,0 +1,245 @@
+# 环境与操作指南
+
+> **分工**：本机 = 代码 + `verify_*` + 短推理；线上 = 完整 YOLO 训练、DDP、大模型下载。
+
+---
+
+## 1. 本机 venv（Python 3.12.10）
+
+### 一键搭建（你来执行）
+
+```powershell
+cd D:\repo\industrial-vision-platform
+powershell -ExecutionPolicy Bypass -File scripts\setup_venv.ps1
+```
+
+重建 venv：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_venv.ps1 -Recreate
+```
+
+### 装完后验证（你来执行）
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+python scripts\verify_env.py
+python station_a_defect\scripts\verify_dataset.py
+python station_b_measure\scripts\verify_calibration.py
+python copilot\scripts\run_demo.py
+```
+
+### CUDA 修复（若 `torch.cuda.is_available()` 为 False）
+
+```powershell
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121 --force-reinstall
+python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
+```
+
+---
+
+## 2. 数据集准备
+
+> **工位 A 真实 NEU-DET 完整流程（含线上训练）** → 见专门文档：  
+> **[`docs/training/STATION_A_NEU_DET_CLOUD.md`](docs/training/STATION_A_NEU_DET_CLOUD.md)**  
+> 默认平台：**AutoDL RTX 4090**；备选：**Kaggle 免费 T4**。
+
+### 工位 A — NEU-DET（本机数据准备摘要）
+
+**来源**：东北大学表面缺陷数据集（公开学术集，工业缺陷经典 benchmark）
+
+**你来执行**（约 100MB）：
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+python station_a_defect\scripts\prepare_neu_det.py --output data\processed\neu_det
+```
+
+脚本会：解压 → 转为 YOLO 格式 → 写入 `data/processed/neu_det/data.yaml`。
+
+若下载失败，手动步骤：
+
+1. 搜索 `NEU surface defect detection dataset` 获取官方压缩包
+2. 放到 `data/raw/neu_det/` 
+3. 再运行上述 `prepare_neu_det.py --skip-download`
+
+### 工位 B — 标定板
+
+**你来执行**：
+
+1. 打印 Charuco 板：运行 `python station_b_measure/scripts/generate_charuco_pdf.py` 生成 PDF（需 `reportlab`，可选）
+2. 或用 OpenCV 文档标准图：`station_b_measure/assets/charuco_board.png`（仓库自带示意图）
+3. 手机/工业相机拍 20+ 张不同角度标定图 → `data/raw/calibration/`
+4. `python station_b_measure/scripts/calibrate.py --input data/raw/calibration`
+
+### 工位 D — OCR 合成
+
+```powershell
+python station_d_ocr\scripts\generate_synthetic_labels.py --count 200 --output data\processed\ocr_synth
+```
+
+### 工位 E — 深度样本
+
+```powershell
+python station_e_3d\scripts\prepare_depth_sample.py
+```
+
+（从 `data/samples/depth/` 复制演示 depth+rgb，或下载 NYU 子集说明见脚本输出）
+
+---
+
+## 3. 工位 A 训练（线上执行）
+
+> **详细分步操作（平台选择、上传、命令、下载回本机、检查清单）** →  
+> **[`docs/training/STATION_A_NEU_DET_CLOUD.md`](docs/training/STATION_A_NEU_DET_CLOUD.md)**
+
+### 平台结论（直接照做）
+
+| 场景 | 用哪个 |
+|------|--------|
+| **Phase 1 正式 100 epoch + 调参** | **AutoDL RTX 4090** |
+| 零预算试跑 | Kaggle T4 |
+| 双卡 DDP | AutoDL 2×4090 |
+
+### 3.1 AutoDL 速查（完整版见专门文档）
+
+**实例**：RTX 4090 24GB，CUDA 12.x，PyTorch 2.x 镜像  
+**费用参考**：约 2–3 元/小时
+
+**步骤**：
+
+1. 创建实例，选「PyTorch 2.x + Python 3.10+」镜像
+2. 上传代码（git clone 或 zip `industrial-vision-platform`）
+3. 上传 `data/processed/neu_det/`（或实例内 wget 后跑 prepare）
+4. 终端：
+
+```bash
+cd /root/industrial-vision-platform
+pip install -r requirements-local-full.txt
+pip install ultralytics
+
+export DATA_ROOT=/root/industrial-vision-platform/data/processed/neu_det
+cd station_a_defect
+python scripts/verify_dataset.py
+python scripts/train.py --config config.yaml
+```
+
+5. 下载 `runs/` 或 `results/station_a/` 到本机 `checkpoints/station_a/`
+
+**DDP 双卡**（你来执行，需 2 GPU 实例）：
+
+```bash
+cd /root/industrial-vision-platform/station_a_defect
+torchrun --nproc_per_node=2 scripts/train.py --config config.yaml --ddp
+```
+
+### 3.2 Kaggle（免费 GPU，约 30h/周）
+
+1. 新建 Notebook，Settings → **GPU T4 x2**
+2. Add Data：上传 `neu_det` 或使用你托管的 Dataset
+3. Notebook 单元：
+
+```python
+!pip install -q ultralytics
+import os
+os.chdir("/kaggle/working/industrial-vision-platform")
+# 若代码在 Dataset：复制到 working
+!python station_a_defect/scripts/verify_dataset.py
+!python station_a_defect/scripts/train.py --config config.yaml --epochs 100
+```
+
+4. Output → 下载 `results/station_a/` 与 `best.pt`
+
+**注意**：Kaggle 单次 session ≤9h，100 epoch 可能需 **Save & Run All** 续跑或减 batch。
+
+### 3.3 魔搭 ModelScope（国内网络友好）
+
+1. [魔搭社区](https://modelscope.cn) → 创建 **GPU Notebook**（免费额度视活动而定）
+2. 同步代码与数据（Git 或 OSS）
+3. 命令同 AutoDL
+
+### 3.4 平台对比
+
+| 平台 | GPU | DDP | 适合 |
+|------|-----|-----|------|
+| **AutoDL** | 4090/A100 按需 | ✅ | 完整 100–300 epoch、双卡 |
+| **Kaggle** | T4 免费 | ⚠️ 有限 | 试跑、50–100 epoch |
+| **魔搭 Notebook** | 视实例 | ⚠️ | 国内下载快 |
+| **恒源云** | 同 AutoDL | ✅ | AutoDL 备选 |
+
+---
+
+## 4. 本机短训练（可选 smoke test）
+
+```powershell
+cd D:\repo\industrial-vision-platform\station_a_defect
+python scripts\train.py --config config.yaml --epochs 3 --name smoke_test
+```
+
+仅验证 pipeline，**不以 3 epoch 指标论优劣**。
+
+---
+
+## 5. 导出与加速（本机可做）
+
+```powershell
+cd D:\repo\industrial-vision-platform\station_a_defect
+python scripts\export_onnx.py --weights ..\..\checkpoints\station_a\best.pt
+python ..\deploy\benchmark.py --model ..\..\checkpoints\station_a\best.onnx
+```
+
+OpenVINO（CPU）：
+
+```powershell
+pip install openvino
+python deploy\export_openvino.py --onnx checkpoints\station_a\best.onnx
+```
+
+---
+
+## 6. Copilot
+
+> **Full 模式详细说明（在哪执行、前置、API Key）** →  
+> **[`docs/copilot/COPILOT_FULL.md`](docs/copilot/COPILOT_FULL.md)**
+
+| 档位 | 在哪执行 | 命令 | 前置 |
+|------|----------|------|------|
+| **Lite** | 本机项目根 + venv | `python copilot\scripts\run_demo.py` | 步骤 1–3 已完成 ✅ |
+| **Full RAG** | 同上 | 同上 + 改 `copilot/config.yaml` | + `pip install -r requirements-full.txt` + API Key |
+| **Full Agent** | 同上 | `python copilot\scripts\run_agent.py` | 同上 + 建议有 `results/station_a/train_metrics.json` |
+
+**执行目录（固定）**：
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+# Full 必须先设置 API Key，见 docs/copilot/COPILOT_FULL.md §2.3
+python copilot\scripts\run_demo.py
+python copilot\scripts\run_agent.py
+```
+
+Lite 无需 API Key。Full 需配置 `.env` 并在 **当前 PowerShell 会话** 设置 `DASHSCOPE_API_KEY`（见 Full 文档）。
+
+---
+
+## 7. 目录与环境变量
+
+| 变量 | 含义 |
+|------|------|
+| `DATA_ROOT` | 覆盖工位 A 数据集根 |
+| `IVP_ROOT` | 项目根（默认自动检测） |
+| `RUNS_DIR` | 训练输出 |
+| `CHECKPOINT_DIR` | 本机存放线上下载的权重 |
+
+---
+
+## 8. 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| `ultralytics` 找不到数据 | 检查 `data/processed/neu_det/data.yaml` 路径 |
+| PaddleOCR 首次很慢 | 模型会自动下载，需联网 |
+| Open3D import 失败 | `pip install open3d` 单独装 |
+| LangChain 版本冲突 | 使用 `requirements-local-full.txt` 锁定版本 |
