@@ -1,0 +1,33 @@
+# Industrial Vision Platform — global configuration
+
+project:
+  name: industrial-vision-platform
+  scene: metal_stamping_inspection
+
+paths:
+  data_root: data
+  checkpoints_root: checkpoints
+  results_root: results
+  logs_root: logs
+
+orchestrator:
+  enabled_stations:
+    - station_a_defect
+    - station_b_measure
+    - station_c_locate
+    - station_d_ocr
+    - station_e_3d
+  max_workers: 4
+  queue_size: 32
+
+copilot:
+  mode: lite  # lite | full
+  knowledge_dir: copilot/knowledge
+  chunk_size: 512
+  chunk_overlap: 64
+  top_k: 5
+
+deploy:
+  host: 127.0.0.1
+  port: 8080
+  default_station: station_a_defect
