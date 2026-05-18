@@ -1,0 +1,15 @@
+station: station_d_ocr
+task: ocr_verification
+
+ocr:
+  engine: paddleocr
+  lang: ch
+  use_angle_cls: true
+
+rules:
+  batch_pattern: "^[A-Z]{2}\\d{8}$"
+  date_pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+
+paths:
+  input_dir: data/processed/ocr_synth/images
+  output_dir: results/station_d
