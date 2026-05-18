@@ -1,0 +1,15 @@
+station: station_c_locate
+task: localization
+
+template:
+  method: match_template  # match_template | yolo_pose
+  template_path: data/samples/locate/template.png
+  threshold: 0.75
+  nms_distance_px: 20
+
+hand_eye:
+  matrix_file: station_c_locate/calib/hand_eye.yaml
+  mode: eye_to_hand
+
+paths:
+  test_image: data/samples/locate/scene_001.jpg
