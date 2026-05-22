@@ -2,7 +2,7 @@
 
 面向工业自动化产线的 **多工位视觉检测 + LLM 运维 Copilot** 实战项目。
 
-目标不是面试话术，而是通过一条完整产线（五个工位 + Copilot 层）从新手练到**能独立交付工业视觉项目**的高级水平：数据、标注、训练、调参、评估、部署、运维全链路。
+通过一条完整产线（五个工位 + Copilot + 编排 + 部署）练到**能独立交付并扩展到真实工业场景**：数据、训练、评估、部署、产线编排、运维文档全链路。当前在无真机条件下，用 NEU 公开集与合成工位数据完成端到端验收，并预留真机标定等扩展 backlog。
 
 ## 产线场景（默认）
 
@@ -10,61 +10,85 @@
 
 | 工位 | 目录 | 核心能力 |
 |------|------|----------|
-| A 缺陷检测 | `station_a_defect/` | YOLO 目标检测、难例挖掘、类别不平衡 |
-| B 尺寸测量 | `station_b_measure/` | 相机标定、亚像素边缘、像素↔mm、CPK |
-| C 定位引导 | `station_c_locate/` | 模板匹配、关键点、仿射/手眼标定 |
-| D OCR 校验 | `station_d_ocr/` | 字符检测识别、规则校验 |
-| E 3D/跟踪 | `station_e_3d/` | 深度/点云、平面度、多目标跟踪 |
-| Copilot | `copilot/` | RAG、日志分析 Agent、报告生成 |
-| 编排 | `orchestrator/` | 多工位调度、多线程 pipeline |
-| 部署 | `deploy/` | ONNX/TensorRT 导出、推理服务 |
+| A 缺陷检测 | `station_a_defect/` | YOLO、难例分析、阈值拍板、ONNX/OpenVINO |
+| B 尺寸测量 | `station_b_measure/` | 标定、边缘测量、像素↔mm |
+| C 定位引导 | `station_c_locate/` | 旋转模板匹配、手眼验证 |
+| D OCR 校验 | `station_d_ocr/` | PaddleOCR、规则校验 |
+| E 3D/跟踪 | `station_e_3d/` | 深度段差、BoT-SORT 跟踪 |
+| Copilot | `copilot/` | RAG、Agent 工具、检验摘要 |
+| 编排 | `orchestrator/` | 假产线 A→E、队列产线、检验日报 |
+| 部署 | `deploy/` | 推理服务、延迟预算、多线程队列 |
+
+## 项目状态（2026-06-07）
+
+**✅ 学习目标已达成** — 详见 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md)
+
+| 模块 | 要点 |
+|------|------|
+| 工位 A | Kaggle 100ep，mAP50≈0.63，ONNX GPU ~10ms |
+| 工位 B–E | 合成/公开数据验收通过 |
+| 假产线 | OK / NG 双剧本 + HTML 检验日报 |
+| Phase 5 | 多件队列混流 + 延迟预算报告 |
+| Copilot | RAG 自测 5/5，检验结果摘要 |
+
+**演示一条龙**（命令含义、报告字段释义）：[`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+python orchestrator\run_production_line.py --config orchestrator\production_line_ng.yaml
+python orchestrator\run_queued_line.py
+python copilot\scripts\summarize_production_run.py
+python deploy\latency_report.py
+```
 
 ## 文档索引
 
 | 文档 | 用途 |
 |------|------|
+| [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) | 总验收清单、能力对照、产出路径 |
+| [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md) | **演示命令、报告字段、backlog 扩展步骤** |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | 系统架构与模块边界 |
-| [`ALGORITHM_DECISION.md`](ALGORITHM_DECISION.md) | 算法选型（拍板后再大改） |
+| [`ALGORITHM_DECISION.md`](ALGORITHM_DECISION.md) | 算法选型 |
 | [`PROJECT_PRINCIPLES.md`](PROJECT_PRINCIPLES.md) | 协作规则、本机 vs 线上分工 |
-| [`OPERATIONS_GUIDE.md`](OPERATIONS_GUIDE.md) | 环境搭建、数据集、线上训练索引 |
-| [`docs/training/STATION_A_NEU_DET_CLOUD.md`](docs/training/STATION_A_NEU_DET_CLOUD.md) | **工位 A NEU-DET 本机准备 + AutoDL/Kaggle 完整训练** |
-| [`docs/training/STATION_A_NEU_DET_KAGGLE.md`](docs/training/STATION_A_NEU_DET_KAGGLE.md) | **工位 A 零预算完整 Phase 1（Kaggle + train.py）** |
-| [`docs/training/STATION_A_NEU_DET_ROBOFLOW.md`](docs/training/STATION_A_NEU_DET_ROBOFLOW.md) | **工位 A Roboflow 备选（数据不在本机时）** |
-| [`docs/copilot/COPILOT_FULL.md`](docs/copilot/COPILOT_FULL.md) | **Copilot Full 前置与脚本执行位置** |
+| [`OPERATIONS_GUIDE.md`](OPERATIONS_GUIDE.md) | 环境、训练、部署日常操作 |
 | [`ROADMAP.md`](ROADMAP.md) | 学习路径与阶段验收 |
-| [`docs/optical/OPTICAL_DESIGN.md`](docs/optical/OPTICAL_DESIGN.md) | 相机/镜头/光源选型 |
+| [`docs/operations/CHANGEOVER.md`](docs/operations/CHANGEOVER.md) | 换型与 Kaggle 增量训练 |
+| [`docs/training/STATION_A_NEU_DET_KAGGLE.md`](docs/training/STATION_A_NEU_DET_KAGGLE.md) | 工位 A Kaggle 训练（推荐） |
+| [`docs/copilot/COPILOT_FULL.md`](docs/copilot/COPILOT_FULL.md) | Copilot Full 配置 |
+| [`docs/journal/`](docs/journal/) | 踩坑与指标对比记录 |
+| [`docs/optical/OPTICAL_DESIGN.md`](docs/optical/OPTICAL_DESIGN.md) | 光学选型（待扩展） |
 
 ## 快速开始（本机）
 
-> **高成本操作**（全量 pip、大数据集下载、长训练）见 [`OPERATIONS_GUIDE.md`](OPERATIONS_GUIDE.md)，由你本地手动执行。
+> 全量 pip、大数据下载、长训练见 [`OPERATIONS_GUIDE.md`](OPERATIONS_GUIDE.md)。
 
 ```powershell
 cd D:\repo\industrial-vision-platform
 powershell -ExecutionPolicy Bypass -File scripts\setup_venv.ps1
 .\.venv\Scripts\Activate.ps1
 python scripts\verify_env.py
-python station_a_defect\scripts\verify_dataset.py
-python station_b_measure\scripts\verify_calibration.py
+python orchestrator\run_pipeline.py
 ```
 
-## 当前进度与下一步
+## 扩展到真实工业场景
 
-- ✅ 本机环境 + smoke（步骤 1–3）
-- ▶ **当前：NEU-DET 下载** → [`docs/training/STATION_A_NEU_DET_CLOUD.md`](docs/training/STATION_A_NEU_DET_CLOUD.md) §1
-- ⏳ AutoDL 100 epoch 训练 → 同上文档 §2–3
-- ⏳ Copilot Full → [`docs/copilot/COPILOT_FULL.md`](docs/copilot/COPILOT_FULL.md)
-
-本项目与 `D:\repo\LLM-Train` **完全隔离**。仅继承工程习惯（config 驱动、先决策后编码、OPERATIONS 分工），不共享代码目录。
+| 方向 | 文档 |
+|------|------|
+| 实拍标定、测量精度 | `docs/journal/2026-06-06-station-b-calibration-pitfalls.md` |
+| 模型换型 / fine-tune | `docs/operations/CHANGEOVER.md` |
+| 节拍与部署选型 | `deploy/latency_report.py`、`docs/journal/2026-06-07-latency-budget.md` |
+| 光学与硬件选型 | `docs/optical/OPTICAL_DESIGN.md` |
 
 ## 默认数据集
 
 | 工位 | 推荐数据集 | 说明 |
 |------|------------|------|
-| A | NEU-DET / Roboflow 工业缺陷 | 六类表面缺陷 |
-| B/C | 自建 Charuco 标定板 + 标准件照片 | 见 OPERATIONS_GUIDE |
-| D | 合成标签 + ICDAR 子集 | 可先 synthetic |
-| E | NYU Depth V2 / 公开 depth 样本 | 仿真 3D 工位 |
+| A | NEU-DET | 六类表面缺陷，已转 YOLO |
+| B/C | Charuco 标定板 + 合成/实拍 | 合成标定已验收 |
+| D | 合成标签 | PaddleOCR 2.x |
+| E | 合成 depth + 跟踪样本 | BoT-SORT 验收 |
 
 ## 许可证
 
-Private learning project.
+Private learning project — 可作为 GitHub 作品集与后续工业项目基线。

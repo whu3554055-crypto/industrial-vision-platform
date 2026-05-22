@@ -77,7 +77,7 @@ python orchestrator\run_production_line.py --config orchestrator\production_line
 
 ## 4. DDP 双卡（可选，非 Kaggle 免费场景）
 
-- 目标：测多卡线性加速比，**求职/大规模训练**用
+- 目标：测多卡线性加速比，适用于 **大规模数据集训练** 场景
 - 免费 Kaggle 单卡 → **跳过**，见 `ROADMAP.md` Phase 5
 - 若自有 2×GPU：`torchrun --nproc_per_node=2 station_a_defect/scripts/train.py --ddp`
 
