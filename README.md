@@ -28,6 +28,8 @@
 | [`PROJECT_PRINCIPLES.md`](PROJECT_PRINCIPLES.md) | 协作规则、本机 vs 线上分工 |
 | [`OPERATIONS_GUIDE.md`](OPERATIONS_GUIDE.md) | 环境搭建、数据集、线上训练索引 |
 | [`docs/training/STATION_A_NEU_DET_CLOUD.md`](docs/training/STATION_A_NEU_DET_CLOUD.md) | **工位 A NEU-DET 本机准备 + AutoDL/Kaggle 完整训练** |
+| [`docs/training/STATION_A_NEU_DET_KAGGLE.md`](docs/training/STATION_A_NEU_DET_KAGGLE.md) | **工位 A 零预算完整 Phase 1（Kaggle + train.py）** |
+| [`docs/training/STATION_A_NEU_DET_ROBOFLOW.md`](docs/training/STATION_A_NEU_DET_ROBOFLOW.md) | **工位 A Roboflow 备选（数据不在本机时）** |
 | [`docs/copilot/COPILOT_FULL.md`](docs/copilot/COPILOT_FULL.md) | **Copilot Full 前置与脚本执行位置** |
 | [`ROADMAP.md`](ROADMAP.md) | 学习路径与阶段验收 |
 | [`docs/optical/OPTICAL_DESIGN.md`](docs/optical/OPTICAL_DESIGN.md) | 相机/镜头/光源选型 |

@@ -2,6 +2,7 @@
 
 > **默认平台：AutoDL**（国内稳定、按小时计费、支持 DDP 双卡）  
 > **备选：Kaggle**（免费 T4，适合首次试跑 50–100 epoch）  
+> **备选：Roboflow**（免费 Credits 可云端一键训练；**Public 计划不能下 `.pt`** → 见 [`STATION_A_NEU_DET_ROBOFLOW.md`](STATION_A_NEU_DET_ROBOFLOW.md)）  
 > **本机职责**：下载/转换数据 → 上传 → 线上下载权重与指标回本机
 
 ---
@@ -260,9 +261,11 @@ python deploy\benchmark.py --model checkpoints\station_a\best.onnx
 
 ---
 
-## 4. 备选：Kaggle 免费 GPU
+## 4. Kaggle 免费 GPU（零预算完整 Phase 1）
 
-适合：**第一次熟悉线上流程** 或 **预算为零**。
+适合：**预算为零且不缩水**（全量 NEU + 100 epoch + 本机 ONNX 验收）。
+
+> **逐步操作（推荐）**：见专文 [`STATION_A_NEU_DET_KAGGLE.md`](STATION_A_NEU_DET_KAGGLE.md)（含 `data.yaml` path 修复、可复制 Notebook Cell）。
 
 ### 4.1 准备
 
@@ -324,7 +327,9 @@ Output 页下载 `station_a_output.zip`，解压到本机对应目录。
 | 你的目标 | 选哪个 |
 |----------|--------|
 | **正式 Phase 1 完整训练 + 多组调参** | **AutoDL 4090** |
-| 第一次验证「本机脚本在线上能跑通」 | Kaggle 免费 |
+| **零预算 + 完整 Phase 1（100 epoch + best.pt）** | **Kaggle** → [`STATION_A_NEU_DET_KAGGLE.md`](STATION_A_NEU_DET_KAGGLE.md) |
+| **零预算 + 一键云端训练（仅看 mAP/API）** | Roboflow Public → [`STATION_A_NEU_DET_ROBOFLOW.md`](STATION_A_NEU_DET_ROBOFLOW.md) §5 |
+| **零预算 + 要本机 best.pt（Roboflow 管数据）** | Roboflow Export + Kaggle `train.py` → 同上文档 §7B |
 | 双卡 DDP 实验 | AutoDL 2×4090 |
 | 国内下载 HuggingFace 慢 | 魔搭 Notebook（命令同 AutoDL §2.3–2.5） |
 
