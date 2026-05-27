@@ -40,8 +40,18 @@ def _dashscope_answer(question: str, context: str, cfg: dict) -> str:
     if not api_key:
         return "DASHSCOPE_API_KEY not set in .env"
 
-    from langchain_community.llms import Tongyi
+    from langchain_community.chat_models import ChatTongyi
+    from langchain_core.messages import HumanMessage
 
-    llm = Tongyi(model=cfg["llm"].get("model", "qwen-max"), dashscope_api_key=api_key)
+    llm = ChatTongyi(model=cfg["llm"].get("model", "qwen-plus"), dashscope_api_key=api_key)
     prompt = f"基于以下规范片段回答问题，不知道就说不知道。\n\n{context}\n\n问题：{question}"
-    return llm.invoke(prompt)
+    try:
+        response = llm.invoke([HumanMessage(content=prompt)])
+        return str(getattr(response, "content", response))
+    except Exception as e:
+        return (
+            f"【DashScope 调用失败】{e}\n\n"
+            f"请检查：1) DASHSCOPE_API_KEY 是否有效且已开通模型；"
+            f"2) 账户余额/权限；3) 模型名 {cfg['llm'].get('model')} 是否可用。\n\n"
+            f"【检索上下文（Lite 回退）】\n{context}"
+        )

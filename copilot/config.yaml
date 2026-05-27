@@ -1,4 +1,4 @@
-mode: lite
+mode: full
 retrieval:
   top_k: 5
   chunk_size: 400
@@ -7,7 +7,7 @@ retrieval:
 
 llm:
   provider: dashscope  # template | dashscope | ollama
-  model: qwen2.5-7b-instruct
+  model: qwen-plus  # qwen2.5-7b-instruct 需单独开通；qwen-plus/turbo/max 通用
 
 paths:
   knowledge_dir: copilot/knowledge

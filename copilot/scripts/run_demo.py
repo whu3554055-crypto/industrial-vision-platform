@@ -12,7 +12,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from copilot.rag_pipeline import run_query
+from ivp.env_loader import load_dotenv
 from ivp.logging_utils import setup_logger
+
+load_dotenv(ROOT / ".env")
 
 logger = setup_logger("copilot_demo")
 
