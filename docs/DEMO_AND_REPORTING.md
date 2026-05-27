@@ -2,7 +2,7 @@
 
 > **读者**：项目演示、GitHub 浏览者、协作方复现  
 > **项目**：Industrial Vision Platform — 五工位视觉 + Copilot  
-> **配套**：[`PROJECT_ACCEPTANCE.md`](../PROJECT_ACCEPTANCE.md)（总验收）· [`README.md`](../README.md)（入口）
+> **配套**：[`PROJECT_VISION.md`](../PROJECT_VISION.md)（目标与扩展）· [`PROJECT_ACCEPTANCE.md`](../PROJECT_ACCEPTANCE.md)（总验收）· [`README.md`](../README.md)（入口）
 
 ---
 
@@ -346,6 +346,8 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 ---
 
 ## 4. Backlog 详解（真实工业场景扩展）
+
+> 与 [`PROJECT_VISION.md`](../PROJECT_VISION.md) §3 对应；本节侧重**具体操作步骤**。
 
 ### 4.1 B 工位实拍标定（重投影 < 0.5px）
 
