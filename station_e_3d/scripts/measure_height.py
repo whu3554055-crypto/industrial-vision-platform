@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 
 from ivp.config_loader import load_yaml
 from ivp.logging_utils import setup_logger
+from ivp.metrics_io import save_metrics
 
 logger = setup_logger("measure_3d")
 
@@ -52,11 +53,13 @@ def main() -> int:
     step_mm = abs(base_mean - bump_mean)
 
     thresh = cfg["depth"]["plane_distance_threshold_mm"]
+    passed = step_mm >= thresh
     logger.info("Base mean depth: %.3f mm", base_mean)
     logger.info("Bump mean depth: %.3f mm", bump_mean)
     logger.info("Step height: %.3f mm (threshold %.3f)", step_mm, thresh)
-    logger.info("PASS" if step_mm >= thresh else "FAIL (below threshold — adjust ROI for real parts)")
+    logger.info("PASS" if passed else "FAIL (below threshold — adjust ROI for real parts)")
 
+    open3d_points = None
     try:
         import open3d as o3d
 
@@ -65,11 +68,26 @@ def main() -> int:
         yy, xx = np.mgrid[0:h, 0:w]
         pts = np.stack([xx.ravel(), yy.ravel(), depth.ravel()], axis=1)
         pcd.points = o3d.utility.Vector3dVector(pts)
-        logger.info("Open3D point cloud: %d points", len(pcd.points))
+        open3d_points = len(pcd.points)
+        logger.info("Open3D point cloud: %d points", open3d_points)
     except ImportError:
         logger.warning("open3d not installed — numpy path only")
 
-    return 0
+    metrics_path = save_metrics(
+        "station_e",
+        "verify_metrics",
+        {
+            "task": "depth_step_measurement",
+            "base_mean_mm": round(base_mean, 4),
+            "bump_mean_mm": round(bump_mean, 4),
+            "step_height_mm": round(step_mm, 4),
+            "threshold_mm": thresh,
+            "passed": passed,
+            "open3d_points": open3d_points,
+        },
+    )
+    logger.info("Saved metrics: %s", metrics_path)
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
