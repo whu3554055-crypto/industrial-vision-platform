@@ -11,6 +11,7 @@ paths:
   logs_root: logs
 
 orchestrator:
+  mode: all  # verify | demo | all
   enabled_stations:
     - station_a_defect
     - station_b_measure
@@ -21,7 +22,7 @@ orchestrator:
   queue_size: 32
 
 copilot:
-  mode: lite  # lite | full
+  mode: full  # lite | full
   knowledge_dir: copilot/knowledge
   chunk_size: 512
   chunk_overlap: 64
