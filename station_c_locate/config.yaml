@@ -6,10 +6,11 @@ template:
   template_path: data/samples/locate/template.png
   threshold: 0.75
   nms_distance_px: 20
+  rotation_angles: [-15, -10, -5, 0, 5, 10, 15]
 
 hand_eye:
   matrix_file: station_c_locate/calib/hand_eye.yaml
   mode: eye_to_hand
 
 paths:
-  test_image: data/samples/locate/scene_001.jpg
+  test_image: data/samples/locate/scene_rotated.jpg
