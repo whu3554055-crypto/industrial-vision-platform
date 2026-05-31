@@ -90,13 +90,15 @@ python station_b_measure\scripts\measure.py --image data\raw\calibration_synth\s
 python station_d_ocr\scripts\generate_synthetic_labels.py --count 200 --output data\processed\ocr_synth
 ```
 
-### 工位 E — 深度样本
+### 工位 E — 深度样本与跟踪
 
 ```powershell
 python station_e_3d\scripts\prepare_depth_sample.py
+python station_e_3d\scripts\measure_height.py
+python station_e_3d\scripts\track.py   # BoT-SORT，默认 data/samples/track_seq
 ```
 
-（从 `data/samples/depth/` 复制演示 depth+rgb，或下载 NYU 子集说明见脚本输出）
+（depth 为合成样本；track 从 NEU test 复制 8 帧，需 `checkpoints/station_a/best.pt`）
 
 ---
 

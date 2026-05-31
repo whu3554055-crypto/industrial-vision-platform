@@ -63,6 +63,8 @@ DEMO_JOBS: list[JobSpec] = [
     ),
     JobSpec("station_d_ocr", "station_d_ocr/scripts/infer_ocr.py", phase="demo"),
     JobSpec("station_e_3d", "station_e_3d/scripts/measure_height.py", phase="demo"),
+    JobSpec("station_c_locate", "station_c_locate/scripts/verify_hand_eye.py", phase="demo"),
+    JobSpec("station_e_3d", "station_e_3d/scripts/track.py", phase="demo"),
 ]
 
 
