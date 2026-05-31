@@ -192,6 +192,18 @@ python scripts\train.py --config config.yaml --epochs 3 --name smoke_test
 
 仅验证 pipeline，**不以 3 epoch 指标论优劣**。
 
+### 4.1 训练回本机后的评估（Phase 1.3）
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+python station_a_defect\scripts\threshold_sweep.py --weights checkpoints\station_a\best.pt
+python station_a_defect\scripts\analyze_hard_cases.py --split test --top-k 20
+```
+
+产出：`results/station_a/threshold_sweep.json`、`hard_cases.json`、`hard_cases/*.jpg`  
+踩坑记录：[`docs/journal/2026-06-06-station-a-hard-cases.md`](docs/journal/2026-06-06-station-a-hard-cases.md)
+
 ---
 
 ## 5. 导出与加速（本机可做）

@@ -9,6 +9,8 @@ python scripts\prepare_neu_det.py
 python scripts\verify_dataset.py
 python scripts\train.py --config config.yaml --epochs 3 --name smoke
 python scripts\infer.py --weights ..\..\checkpoints\station_a\best.pt --source ..\..\data\samples\defect
+python scripts\threshold_sweep.py --weights ..\..\checkpoints\station_a\best.pt
+python scripts\analyze_hard_cases.py --split test --top-k 20
 python scripts\export_onnx.py --weights ..\..\checkpoints\station_a\best.pt
 ```
 
