@@ -1,0 +1,25 @@
+# 假产线演示 — 单件工件依次过 A→E 工位（路径相对项目根）
+
+part_id: DEMO-001
+description: 金属冲压件表面质检演示流（A 工位用无缺陷灰底图，综合 OK）
+
+stations:
+  station_a_defect:
+    enabled: true
+    # 无缺陷样例：python orchestrator/prepare_ok_part.py
+    image: data/samples/production_line/ok_part.jpg
+    weights: checkpoints/station_a/best.pt
+  station_b_measure:
+    enabled: true
+    image: data/raw/calibration_synth/synth_000.png
+    calib: data/processed/calibration/camera_intrinsics.yaml
+  station_c_locate:
+    enabled: true
+    scene: data/samples/locate/scene_rotated.jpg
+    template: data/samples/locate/template.png
+  station_d_ocr:
+    enabled: true
+    image: data/processed/ocr_synth/images/label_0000.jpg
+  station_e_3d:
+    enabled: true
+    depth: data/samples/depth/depth_mm.npy
