@@ -26,6 +26,36 @@ def _init_ort_cuda(ort) -> None:
         ort.preload_dlls(cuda=True, cudnn=True, msvc=True)
 
 
+def bench_openvino(model_path: Path, runs: int = 50) -> None:
+    import openvino as ov
+
+    core = ov.Core()
+    model = core.read_model(str(model_path))
+    compiled = core.compile_model(model, "CPU")
+    input_layer = compiled.input(0)
+    shape = list(input_layer.shape)
+    h = shape[2] if isinstance(shape[2], int) else 640
+    w = shape[3] if isinstance(shape[3], int) else 640
+    dummy = np.random.rand(1, 3, h, w).astype(np.float32)
+
+    for _ in range(10):
+        compiled(dummy)
+
+    times = []
+    for _ in range(runs):
+        t0 = time.perf_counter()
+        compiled(dummy)
+        times.append((time.perf_counter() - t0) * 1000)
+
+    logger.info(
+        "OpenVINO %s [CPU] — mean %.2f ms, p50 %.2f ms, p95 %.2f ms",
+        model_path.name,
+        statistics.mean(times),
+        statistics.median(times),
+        sorted(times)[int(len(times) * 0.95)],
+    )
+
+
 def bench_onnx(model_path: Path, runs: int = 50) -> None:
     import onnxruntime as ort
 
@@ -67,8 +97,10 @@ def main() -> int:
 
     if args.model.suffix == ".onnx":
         bench_onnx(args.model, args.runs)
+    elif args.model.suffix == ".xml":
+        bench_openvino(args.model, args.runs)
     else:
-        logger.error("Only .onnx supported in this script; export first")
+        logger.error("Supported: .onnx or OpenVINO .xml — export first")
         return 1
     return 0
 
