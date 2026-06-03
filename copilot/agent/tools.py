@@ -21,6 +21,16 @@ def tool_read_station_metrics(station: str = "station_a") -> str:
         return json.dumps(json.load(f), indent=2, ensure_ascii=False)
 
 
+def tool_read_production_run() -> str:
+    from copilot.production_summary import load_production_run, summarize_template
+
+    path = get_project_root() / "results" / "orchestrator" / "production_run.json"
+    if not path.exists():
+        return f"No production run at {path} — run orchestrator/run_production_line.py first"
+    run = load_production_run(path)
+    return summarize_template(run)
+
+
 def tool_list_checkpoints() -> str:
     ckpt = get_project_root() / "checkpoints"
     if not ckpt.exists():
@@ -42,4 +52,9 @@ def build_tools():
         """List available .pt checkpoint files."""
         return tool_list_checkpoints()
 
-    return [read_training_metrics, list_model_checkpoints]
+    @tool
+    def read_production_inspection_summary() -> str:
+        """Read latest fake production line A→E inspection summary."""
+        return tool_read_production_run()
+
+    return [read_training_metrics, list_model_checkpoints, read_production_inspection_summary]

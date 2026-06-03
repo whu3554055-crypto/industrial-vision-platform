@@ -237,7 +237,10 @@ OpenVINO（CPU）：
 ```powershell
 pip install openvino
 python deploy\export_openvino.py --onnx checkpoints\station_a\best.onnx
+python deploy\benchmark.py --model checkpoints\station_a\openvino\best.xml
 ```
+
+产出：`checkpoints/station_a/openvino/best.xml` + `best.bin`
 
 ---
 
@@ -274,6 +277,52 @@ python orchestrator\run_pipeline.py --mode demo
 | D | `results/station_d/verify_metrics.json` |
 | E | `results/station_e/verify_metrics.json` |
 | 汇总 | `results/orchestrator/last_run.json` |
+
+### 5.3 假产线串联 A→E + 检验日报（Phase 4）
+
+单件工件依次过五工位，输出 JSON + HTML 日报：
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+
+# 可选：生成无缺陷 OK 样例图（A 工位）
+python orchestrator\prepare_ok_part.py
+
+# 串联 A→B→C→D→E
+python orchestrator\run_production_line.py
+
+# 仅重生成 HTML（已有 production_run.json 时）
+python orchestrator\generate_report.py
+```
+
+| 产出 | 路径 |
+|------|------|
+| 串联结果 | `results/orchestrator/production_run.json` |
+| HTML 日报 | `results/orchestrator/reports/inspection_*.html` |
+| 工位配置 | `orchestrator/production_line.yaml` |
+
+---
+
+### 5.4 Copilot 检验摘要与 RAG 自测
+
+```powershell
+# 先跑假产线（若无 production_run.json）
+python orchestrator\run_production_line.py
+
+# 模板摘要（无需 API）
+python copilot\scripts\summarize_production_run.py
+
+# Full 模式自然语言摘要（需 DASHSCOPE_API_KEY）
+python copilot\scripts\summarize_production_run.py --llm
+
+# RAG Top-5 命中率自测（≥80% 为 PASS）
+python copilot\scripts\rag_eval.py
+```
+
+| 产出 | 路径 |
+|------|------|
+| RAG 评估 | `results/copilot/rag_eval.json` |
 
 ---
 

@@ -1,0 +1,21 @@
+# RAG Top-5 自测：任一检索块包含任一 keyword 即计命中
+questions:
+  - id: conf_fn
+    question: "漏检增多应该怎么调参？"
+    keywords: ["conf", "降低", "0.15", "0.20", "漏检"]
+
+  - id: conf_fp
+    question: "过杀增多怎么办？"
+    keywords: ["过杀", "提高 conf", "conf", "误检"]
+
+  - id: exposure
+    question: "划痕在图像里看不清怎么调光？"
+    keywords: ["条光", "低角度", "曝光", "增益"]
+
+  - id: calib_b
+    question: "工位 B 标定重投影误差要求是多少？"
+    keywords: ["0.5", "pixel", "重投影", "标定"]
+
+  - id: changeover
+    question: "新增缺陷类换型第一步做什么？"
+    keywords: ["样本", "50", "NG", "收集"]
