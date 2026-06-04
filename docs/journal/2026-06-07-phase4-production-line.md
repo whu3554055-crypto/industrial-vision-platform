@@ -41,7 +41,7 @@ python orchestrator\run_production_line.py
 
 ## 说明
 
-- 使用 NEU 缺陷 test 图作 A 工位输入时，综合判定为 **NG**（符合预期）
+- NG 演示配置：`orchestrator/production_line_ng.yaml`（`DEMO-NG-001`，A 检出 4 处 crazing → 综合 **NG**）
 - `run_production_line.py` exit 0 = 各工位流程跑通；工件 OK/NG 见 `overall_verdict`
 - 修改样例路径：编辑 `production_line.yaml`
 

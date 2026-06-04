@@ -27,15 +27,17 @@ def main() -> int:
     p.add_argument("--no-report", action="store_true", help="Skip HTML report generation")
     args = p.parse_args()
 
+    config_path = args.config if args.config.is_absolute() else (ROOT / args.config).resolve()
+
     import yaml
 
-    with open(args.config, "r", encoding="utf-8") as f:
+    with open(config_path, "r", encoding="utf-8") as f:
         line_cfg = yaml.safe_load(f)
 
     logger.info("Production line start — part %s", line_cfg.get("part_id"))
     result = run_production_line(line_cfg)
     result["timestamp"] = datetime.now(timezone.utc).isoformat()
-    result["config"] = str(args.config.relative_to(ROOT)).replace("\\", "/")
+    result["config"] = str(config_path.relative_to(ROOT)).replace("\\", "/")
 
     out_json = ROOT / "results" / "orchestrator" / "production_run.json"
     out_json.parent.mkdir(parents=True, exist_ok=True)

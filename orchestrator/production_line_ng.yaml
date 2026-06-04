@@ -1,0 +1,24 @@
+# 假产线 NG 演示 — A 工位使用 NEU test 缺陷图，综合判定 NG
+
+part_id: DEMO-NG-001
+description: A 工位 crazing 缺陷样本，B–E 仍用演示样例，综合 NG
+
+stations:
+  station_a_defect:
+    enabled: true
+    image: data/processed/neu_det/images/test/crazing_20_jpg.rf.7e9acbfa6bffd84c208f5c5139ad1379.jpg
+    weights: checkpoints/station_a/best.pt
+  station_b_measure:
+    enabled: true
+    image: data/raw/calibration_synth/synth_000.png
+    calib: data/processed/calibration/camera_intrinsics.yaml
+  station_c_locate:
+    enabled: true
+    scene: data/samples/locate/scene_rotated.jpg
+    template: data/samples/locate/template.png
+  station_d_ocr:
+    enabled: true
+    image: data/processed/ocr_synth/images/label_0000.jpg
+  station_e_3d:
+    enabled: true
+    depth: data/samples/depth/depth_mm.npy
