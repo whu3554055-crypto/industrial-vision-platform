@@ -1,0 +1,19 @@
+# Phase 5 队列产线 — 模拟传送带多件工件过 A 工位检测
+
+capture_fps: 10
+inference_workers: 2
+queue_size: 32
+
+parts:
+  - part_id: PART-OK-001
+    image: data/samples/production_line/ok_part.jpg
+  - part_id: PART-OK-002
+    image: data/samples/production_line/ok_part.jpg
+  - part_id: PART-NG-001
+    image: data/processed/neu_det/images/test/crazing_20_jpg.rf.7e9acbfa6bffd84c208f5c5139ad1379.jpg
+  - part_id: PART-NG-002
+    image: data/processed/neu_det/images/test/inclusion_27_jpg.rf.f93dc781cf4d5494055a1b3b4a820845.jpg
+  - part_id: PART-OK-003
+    image: data/samples/production_line/ok_part.jpg
+  - part_id: PART-NG-003
+    image: data/processed/neu_det/images/test/crazing_296_jpg.rf.4a6249441f049f57acfd260a0d71b12e.jpg

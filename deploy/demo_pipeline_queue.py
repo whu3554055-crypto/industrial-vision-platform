@@ -47,20 +47,22 @@ def main() -> int:
         logger.error("No images in %s", args.images)
         return 1
 
+    model_path = Path(deploy["model_path"]) if deploy.get("model_path") else None
+    conf = deploy.get("conf", 0.25)
+    iou = deploy.get("iou", 0.45)
+
+    def _factory():
+        return create_backend(backend_name, model_path=model_path, conf=conf, iou=iou)
+
     try:
-        backend = create_backend(
-            backend_name,
-            model_path=Path(deploy["model_path"]) if deploy.get("model_path") else None,
-            conf=deploy.get("conf", 0.25),
-            iou=deploy.get("iou", 0.45),
-        )
+        _factory()
     except FileNotFoundError as e:
         logger.error("%s", e)
         return 1
 
     from ivp.pipeline_queue import PipelineQueue
 
-    pipeline = PipelineQueue(backend, num_workers=workers, queue_size=queue_size)
+    pipeline = PipelineQueue(_factory, num_workers=workers, queue_size=queue_size)
     logger.info(
         "Simulating %d frames @ %.1f fps | backend=%s workers=%d queue=%d",
         len(images),
