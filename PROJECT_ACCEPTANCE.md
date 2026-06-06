@@ -5,6 +5,8 @@
 **收尾日期**：2026-06-07  
 **状态**：✅ **学习目标已达成**（无真机条件下最大化工业真实感）
 
+**演示 / 汇报详解**：[`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)（命令含义、报告字段、backlog 步骤）
+
 ---
 
 ## 1. 一句话结论
@@ -110,6 +112,8 @@ python copilot\scripts\summarize_production_run.py
 ---
 
 ## 6. Backlog（有空再做，不影响收尾）
+
+详见 [`docs/DEMO_AND_REPORTING.md` §4](docs/DEMO_AND_REPORTING.md#4-backlog-详解演示时可说后续规划)（含定位、步骤、条件、场景）。
 
 1. B 工位实拍标定达标（<0.5px）
 2. Kaggle fine-tune 降 FP（见 `CHANGEOVER.md`）

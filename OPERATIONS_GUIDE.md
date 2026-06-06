@@ -1,6 +1,6 @@
 # 环境与操作指南
 
-> **项目收尾**：总验收见 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md)  
+> **项目收尾**：总验收 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) · 演示汇报 [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)  
 > **分工**：本机 = 代码 + `verify_*` + 短推理；线上 = Kaggle 免费 GPU 训练（推荐）。
 
 ---
