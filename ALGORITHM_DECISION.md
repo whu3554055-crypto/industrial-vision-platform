@@ -89,7 +89,7 @@ Halcon/VisionPro：**用 OpenCV 实现同等流程**，文档中维护「算子�
 
 | 模块 | 选型 | 理由 |
 |------|------|------|
-| RAG 框架 | **LangChain** | JD 要求；Tool 生态成熟 |
+| RAG 框架 | **LangChain** | 运维问答与 Tool 生态成熟 |
 | 向量库 | FAISS | 轻量、本机可跑 |
 | 嵌入 Lite | sentence-transformers `paraphrase-multilingual-MiniLM-L12-v2` | 小、快 |
 | 嵌入 Full | bge-large-zh-v1.5 | 中文规范/SOP |

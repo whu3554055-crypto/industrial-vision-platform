@@ -1,12 +1,12 @@
-# 演示与汇报手册
+# 演示与交付手册
 
-> **读者**：本人汇报、面试演示、他人复现  
+> **读者**：项目演示、GitHub 浏览者、协作方复现  
 > **项目**：Industrial Vision Platform — 五工位视觉 + Copilot  
-> **配套**：[`PROJECT_ACCEPTANCE.md`](../PROJECT_ACCEPTANCE.md)（总验收勾选）
+> **配套**：[`PROJECT_ACCEPTANCE.md`](../PROJECT_ACCEPTANCE.md)（总验收）· [`README.md`](../README.md)（入口）
 
 ---
 
-## 1. 项目达成了什么（汇报用）
+## 1. 项目达成了什么（交付概览）
 
 在无真实产线硬件条件下，用 **NEU 公开缺陷集 + 合成工位数据**，跑通工业视觉项目常见闭环：
 
@@ -20,7 +20,7 @@
 | 系统级 | 多件队列并行检测（模拟传送带） | `queued_line.json` |
 | 智能运维 | RAG 答 SOP、检验摘要、Agent 读指标 | `rag_eval.json`、Copilot 脚本 |
 
-**一句话（30 秒）**：
+**一句话摘要**：
 
 > 训练并部署了 YOLO 缺陷模型，把五个视觉工位和 Copilot 编排成可演示的假产线；能出 OK/NG 检验日报，并用多线程队列模拟节拍与混流检测。
 
@@ -56,7 +56,7 @@ python scripts\verify_env.py
 | 项 | 含义 |
 |----|------|
 | **作用** | 检查 Python、PyTorch、OpenCV、ONNX Runtime 等核心依赖是否可用 |
-| **汇报点** | 「上线前有统一环境校验脚本，不是手工装包」 |
+| **说明要点** | 「上线前有统一环境校验脚本，不是手工装包」 |
 | **产出** | 终端 PASS/FAIL，无 JSON 文件 |
 
 ---
@@ -70,7 +70,7 @@ python orchestrator\run_pipeline.py
 | 项 | 含义 |
 |----|------|
 | **作用** | 并行/顺序执行五工位 `verify` + `demo` 脚本 |
-| **汇报点** | 「每个工位有独立验收，编排层统一调度」 |
+| **说明要点** | 「每个工位有独立验收，编排层统一调度」 |
 | **产出** | `results/orchestrator/last_run.json`（各工位脚本是否成功） |
 
 ---
@@ -85,7 +85,7 @@ python orchestrator\run_production_line.py
 |----|------|
 | **作用** | 模拟 **一件工件** 依次经过 A→B→C→D→E；A 用无缺陷灰底图 |
 | **配置** | 默认 `orchestrator/production_line.yaml`，工件号 `DEMO-001` |
-| **汇报点** | 「单件全流程质检，多工位结果汇总为一个结论」 |
+| **说明要点** | 「单件全流程质检，多工位结果汇总为一个结论」 |
 | **产出** | `results/orchestrator/production_run.json` |
 | **日报** | `results/orchestrator/reports/inspection_*.html`（浏览器打开） |
 
@@ -103,7 +103,7 @@ python orchestrator\run_production_line.py --config orchestrator\production_line
 |----|------|
 | **作用** | 同一流程，但 A 工位换 NEU **crazing 缺陷 test 图** |
 | **配置** | `production_line_ng.yaml`，工件号 `DEMO-NG-001` |
-| **汇报点** | 「任一工位 NG 即整件 NG，符合产线拦截逻辑」 |
+| **说明要点** | 「任一工位 NG 即整件 NG，符合产线拦截逻辑」 |
 | **产出** | 覆盖写入 `production_run.json` + 新 HTML 日报 |
 
 **预期结论**：`overall_verdict: NG`，`ng_stations: ["station_a_defect"]`
@@ -119,7 +119,7 @@ python copilot\scripts\summarize_production_run.py
 | 项 | 含义 |
 |----|------|
 | **作用** | 读取上一步 `production_run.json`，生成操作员可读中文摘要 |
-| **汇报点** | 「大模型不替代检测，而是读懂检验结果做运维说明」 |
+| **说明要点** | 「大模型不替代检测，而是读懂检验结果做运维说明」 |
 | **产出** | 终端打印；无新文件 |
 
 加 `--llm` 可接通义生成更自然语句（需 `.env` 中 `DASHSCOPE_API_KEY`）。
@@ -136,7 +136,7 @@ python orchestrator\run_queued_line.py
 |----|------|
 | **作用** | 模拟传送带：**6 件工件** 按 10fps 进队列，**2 个推理 worker** 并行做 A 工位检测 |
 | **配置** | `orchestrator/queued_line_manifest.yaml`（3 OK + 3 NG） |
-| **汇报点** | 「产线瓶颈常在节拍与并行，不是单张图推理慢」 |
+| **说明要点** | 「产线瓶颈常在节拍与并行，不是单张图推理慢」 |
 | **产出** | `results/orchestrator/queued_line.json` |
 
 **预期**：`ok_count: 3`，`ng_count: 3`，`dropped: 0`
@@ -152,7 +152,7 @@ python deploy\latency_report.py
 | 项 | 含义 |
 |----|------|
 | **作用** | 实测 ONNX GPU / OpenVINO CPU 单帧延迟，并汇总队列与产线上下文 |
-| **汇报点** | 「部署选型有数据：GPU 工控机 vs 无 GPU 边缘机」 |
+| **说明要点** | 「部署选型有数据：GPU 工控机 vs 无 GPU 边缘机」 |
 | **产出** | `results/deploy/latency_budget.json` |
 | **可读版** | `docs/journal/2026-06-07-latency-budget.md` |
 
@@ -167,7 +167,7 @@ python copilot\scripts\rag_eval.py
 | 项 | 含义 |
 |----|------|
 | **作用** | 用 5 道金标 SOP 问题测 Top-5 检索命中率 |
-| **汇报点** | 「运维问答不是瞎编，有检索命中率验收」 |
+| **说明要点** | 「运维问答不是瞎编，有检索命中率验收」 |
 | **产出** | `results/copilot/rag_eval.json` |
 
 **预期**：`hit_rate: 1.0`，`passed: true`
@@ -189,7 +189,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 
 路径：`results/orchestrator/production_run.json`
 
-| 字段 | 含义 | 汇报怎么说 |
+| 字段 | 含义 | 演示时如何说明 |
 |------|------|------------|
 | `part_id` | 工件编号 | 「每件可追溯」 |
 | `description` | 本剧本说明 | OK 样例 / NG 样例 |
@@ -261,7 +261,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 
 路径：`results/orchestrator/queued_line.json`
 
-| 字段 | 含义 | 汇报怎么说 |
+| 字段 | 含义 | 演示时如何说明 |
 |------|------|------------|
 | `parts_total` | _manifest 中有效工件数 | 本演示 6 件 |
 | `ok_count` / `ng_count` | 自动分拣统计 | 「混流场景下的良率快照」 |
@@ -290,7 +290,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 | `budget_table[]` | 环节预算 vs 实测/状态 |
 | `production_line_last` | 最近一次假产线工件与结论 |
 
-**汇报结论模板**：
+**结论模板**：
 
 - GPU 单帧 **~10ms ≪ 200ms** → 模型不是节拍瓶颈  
 - 假产线 **十几秒/件** → 含 OCR 冷启动与五工位顺序，不代表上线节拍  
@@ -345,7 +345,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 
 ---
 
-## 4. Backlog 详解（演示时可说「后续规划」）
+## 4. Backlog 详解（真实工业场景扩展）
 
 ### 4.1 B 工位实拍标定（重投影 < 0.5px）
 
@@ -353,7 +353,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 |----|------|
 | **定位** | Phase 2 真实精度闭环，当前用 **合成标定 RMS 0.22px** 代替 |
 | **用途** | 让 `width_mm` 等测量结果有「可溯源物理精度」，而非仅演示算法 |
-| **适用场景** | 面试/项目强调 **测量工位 + 标定经验**；有 Charuco 板与固定相机时 |
+| **适用场景** | 产线需 **测量工位物理精度**；已具备 Charuco 板与固定相机 |
 | **条件** | 打印全尺寸标定板、整板入镜、稳定光照；手机半板实拍已证伪（见 journal） |
 | **步骤** | 1) 按 `docs/journal/2026-06-06-station-b-calibration-pitfalls.md` 避坑<br>2) 拍 20+ 张 → `data/raw/calibration/`<br>3) `python station_b_measure\scripts\calibrate.py`<br>4) 验收 RMS < 0.5px → 写入 `camera_intrinsics.yaml` |
 
@@ -365,7 +365,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 |----|------|
 | **定位** | Phase 1 质量提升；难例已归因 **model_fp 为主**，非标注大修 |
 | **用途** | 降低过杀、提升产线可信度；比单纯调 conf 更治本 |
-| **适用场景** | 演示被追问「误检怎么办」；有 1–2 小时 Kaggle GPU 额度 |
+| **适用场景** | 产线过杀率偏高、需提升模型可信度；有 Kaggle GPU 额度 |
 | **条件** | 现有 `best.pt`；`data/processed/neu_det` 完整；见 `docs/operations/CHANGEOVER.md` |
 | **步骤** | 1) 打包数据上传 Kaggle Dataset<br>2) Notebook 内 `YOLO('best.pt').train(..., epochs=50)`<br>3) 下载新 `best.pt` → 本机<br>4) `export_onnx.py` → `benchmark.py` → `analyze_hard_cases.py` 对比 FN/FP |
 
@@ -377,7 +377,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 |----|------|
 | **定位** | Phase 4 交付物增强；当前 **HTML 已满足演示** |
 | **用途** | 归档、邮件附件、客户签收；MES 对接常见 PDF |
-| **适用场景** | 对外汇报要「正式报告」格式时 |
+| **适用场景** | MES/客户归档需要 PDF 签收单时 |
 | **条件** | HTML 模板已有；可加 `weasyprint` 或 `reportlab` |
 | **步骤** | 1) 在 `generate_report.py` 增加 `--pdf`<br>2) 由 `production_run.json` 渲染<br>3) 产出 `reports/inspection_*.pdf` |
 
@@ -389,7 +389,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 |----|------|
 | **定位** | Phase 1.4 NVIDIA 部署深化；已有 ONNX + OpenVINO |
 | **用途** | 在 NVIDIA 工控机上进一步压低延迟、提高吞吐 |
-| **适用场景** | JD 强调 **TensorRT/边缘部署**；现场为 Jetson / RTX 工控机 |
+| **适用场景** | 现场为 Jetson / RTX 工控机，需进一步压低推理延迟 |
 | **条件** | 本机或目标机安装 TensorRT、与 CUDA 版本匹配；从 `best.onnx` 转换 |
 | **步骤** | 1) `trtexec` 或 `ultralytics export format=engine`<br>2) 扩展 `deploy/benchmark.py` 支持 `.engine`<br>3) 对比 ONNX vs TRT ms |
 
@@ -401,7 +401,7 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 |----|------|
 | **定位** | Phase 5 / 分布式训练经验；**Kaggle 免费单卡无法做** |
 | **用途** | 证明多卡线性加速、大规模训练工程能力 |
-| **适用场景** | 求职强调 **分布式训练**；自有 2×GPU 云主机 |
+| **适用场景** | 大规模数据集训练、需评估多卡加速比；自有 2×GPU 云主机 |
 | **条件** | 2×GPU 机器、`torchrun`；见 `station_a_defect/scripts/train.py --ddp` |
 | **步骤** | 1) `torchrun --nproc_per_node=2 station_a_defect/scripts/train.py --ddp`<br>2) 记录 wall time vs 单卡<br>3) journal 写 speedup 比 |
 
@@ -413,25 +413,25 @@ NG 假产线 → 打开 HTML 日报 → Copilot 摘要 → OK 假产线对比
 |----|------|
 | **定位** | Phase 2 高级标准；文档骨架已有 |
 | **用途** | 展示「相机 + 镜头 + 光源 + 工作距离」选型能力，衔接 B/C 测量精度 |
-| **适用场景** | 岗位偏 **FAE / 视觉方案设计** |
+| **适用场景** | 新产线方案设计、相机/光源/镜头选型阶段 |
 | **条件** | 目标 FOV、精度 mm/pixel、景深要求 |
 | **步骤** | 1) 按工件幅面算分辨率<br>2) 选相机像素与镜头焦距<br>3) 条光/穹顶光方案<br>4) 填入 `docs/optical/OPTICAL_DESIGN.md` |
 
 ---
 
-## 5. 汇报话术参考
+## 5. 项目说明参考
 
-### 3 分钟版
+### 完整介绍（约 3 分钟）
 
-1. **背景**：金属冲压件五工位质检 + Copilot，无真机用 NEU + 合成数据。  
+1. **背景**：金属冲压件五工位质检 + Copilot；当前用 NEU + 合成数据验证架构。  
 2. **模型**：Kaggle 训 YOLOv8n，mAP50 0.63，GPU 推理 10ms。  
-3. **演示**：跑 NG 假产线 → 打开 HTML 日报 → Copilot 读结果讲人话。  
-4. **系统**：队列 6 件混流 3 OK / 3 NG；延迟预算证明模型不是瓶颈。  
-5. **规划**：实拍标定、fine-tune、TensorRT 列 backlog，不挡当前交付。
+3. **演示**：NG 假产线 → HTML 日报 → Copilot 检验摘要。  
+4. **系统**：队列 6 件混流；延迟预算表明单帧推理非节拍瓶颈。  
+5. **扩展**：实拍标定、fine-tune、TensorRT 见 §4 backlog。
 
-### 被问到「没有真机算不算数？」
+### 无真机条件下的工程边界
 
-> 工业项目里算法、编排、部署、运维文档是分开验收的。我用公开缺陷集保证检测链路真实，用合成标定和假产线保证 **流程与架构** 真实；真机标定和节拍对上是 backlog，journal 里也有实拍踩坑记录，说明我知道差距在哪。
+> 算法、编排、部署、运维文档分项验收。公开缺陷集保证 **检测与训练链路** 可复现；合成标定与假产线保证 **产线软件架构** 可扩展。真机标定与现场节拍对齐为 backlog，`docs/journal/` 记录实拍标定踩坑，便于接入真实产线时少走弯路。
 
 ---
 

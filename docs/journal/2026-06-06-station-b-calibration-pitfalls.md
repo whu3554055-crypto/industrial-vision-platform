@@ -114,7 +114,7 @@ source_images: data/raw/calibration_synth
 ## 结论与建议
 
 1. **无硬件学全流程**：用 `generate_synthetic_calibration.py`，Orchestrator 工位 B verify 可通过。
-2. **实拍的价值**：理解「半板 / 打印比例 / 离群图」为何让 RMS 不合格；简历/面试可讲真实踩坑。
+2. **实拍的价值**：理解「半板 / 打印比例 / 离群图」为何让 RMS 不合格；接入真机标定前必读。
 3. **若重试实拍**：量方格 → 改 config → 每张 ≥18 角点 → 删差图 → 目标 RMS <0.5 px。
 4. **测量链**：实拍标定通过后还需标准件图 + `mm_per_pixel`；合成脚本已自动写入后者。
 

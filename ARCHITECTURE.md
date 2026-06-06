@@ -93,7 +93,16 @@ capture → calibrate (Charuco) → measure (sub-pixel edge) → tolerance
 - 各工位 `config.yaml`：仅本工位参数
 - 环境变量覆盖：`DATA_ROOT`、`MODEL_PATH`、`RUNS_DIR`
 
-## 11. 数据目录
+## 11. 文档与演示
+
+| 文档 | 用途 |
+|------|------|
+| [`README.md`](README.md) | 项目入口、状态、快速演示 |
+| [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) | 总验收与能力对照 |
+| [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md) | 演示命令、报告字段、工业扩展 backlog |
+| [`docs/operations/CHANGEOVER.md`](docs/operations/CHANGEOVER.md) | 换型与增量训练 |
+
+## 12. 数据目录
 
 ```
 data/

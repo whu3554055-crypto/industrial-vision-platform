@@ -5,7 +5,7 @@
 **收尾日期**：2026-06-07  
 **状态**：✅ **学习目标已达成**（无真机条件下最大化工业真实感）
 
-**演示 / 汇报详解**：[`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)（命令含义、报告字段、backlog 步骤）
+**演示与交付详解**：[`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)（命令含义、报告字段、backlog 步骤）
 
 ---
 
@@ -15,7 +15,7 @@
 
 ---
 
-## 2. 能力对照（JD / 面试可讲）
+## 2. 能力对照（工业视觉全链路）
 
 | 能力 | 验收证据 | 状态 |
 |------|----------|------|
@@ -128,6 +128,7 @@ python copilot\scripts\summarize_production_run.py
 
 | 文档 | 用途 |
 |------|------|
+| `docs/DEMO_AND_REPORTING.md` | 演示命令、报告字段、backlog |
 | `ARCHITECTURE.md` | 五工位架构 |
 | `ALGORITHM_DECISION.md` | 算法拍板 |
 | `OPERATIONS_GUIDE.md` | 日常操作 |
@@ -138,8 +139,10 @@ python copilot\scripts\summarize_production_run.py
 
 ---
 
-## 8. 面试叙事建议（30 秒版）
+## 8. 项目简介（对外说明）
 
-> 我用 NEU 缺陷集训了 YOLOv8n，在本机完成阈值扫、难例归因和 ONNX GPU 部署（~10ms）。  
-> 五工位用合成数据串成假产线，Orchestrator 出 OK/NG 检验日报，Copilot RAG 答 SOP。  
-> Phase 5 用多线程队列模拟传送带混流检测。无真机处用公开集+合成标定对齐工业流程。
+> 基于 NEU 缺陷集训练 YOLOv8n，完成阈值优化、难例归因与 ONNX GPU 部署（~10ms）。  
+> 五工位以合成数据接入 Orchestrator，输出 OK/NG 检验日报；Copilot 提供 SOP 检索与检验摘要。  
+> Phase 5 多线程队列模拟传送带混流。公开数据集保证检测链路可复现，合成标定与假产线对齐产线架构，真机扩展见 backlog 与 journal。
+
+详见 [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)。
