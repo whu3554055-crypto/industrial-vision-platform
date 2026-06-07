@@ -21,11 +21,18 @@ training:
   epochs: 100
   batch_size: 16
   learning_rate: 0.01
-  # L1.2 fine-tune：python train.py --finetune（Kaggle 上执行）
+  # L1.2 fine-tune v2：保守微调，避免 FP 暴涨（见 train.py --finetune）
   finetune:
-    epochs: 50
-    learning_rate: 0.001
-    name: neu_det_finetune_v1
+    epochs: 30
+    learning_rate: 0.0003
+    patience: 10
+    name: neu_det_finetune_v2
+    # 与全量训练区分：减弱增强、冻结 backbone，防止「乱报框」
+    mosaic: 0.0
+    mixup: 0.0
+    freeze: 10
+    cos_lr: true
+    close_mosaic: 0
   patience: 20
   device: 0
   workers: 4

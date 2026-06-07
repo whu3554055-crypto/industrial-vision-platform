@@ -3,7 +3,7 @@
 
 干什么：
   · 全量训练：AutoDL / Kaggle 上跑（见 docs/training/STATION_A_NEU_DET_KAGGLE.md）
-  · L1.2 增量 fine-tune：在已有 best.pt 上续训 50 epoch，压 model_fp
+  · L1.2 增量 fine-tune：在已有 best.pt 上续训；v2 用 config finetune.*（低 lr、关 mosaic、freeze backbone）
   · 本机 smoke：--epochs 3 验证脚本与数据无误
 
 通俗类比：
@@ -98,10 +98,22 @@ def main() -> int:
         epochs = args.epochs or finetune_cfg.get("epochs", 50)
         lr0 = finetune_cfg.get("learning_rate", 0.001)
         run_name = args.name or finetune_cfg.get("name", "neu_det_finetune")
+        mosaic = finetune_cfg.get("mosaic", train_cfg.get("mosaic", 1.0))
+        mixup = finetune_cfg.get("mixup", train_cfg.get("mixup", 0.0))
+        patience = finetune_cfg.get("patience", train_cfg.get("patience", 20))
+        cos_lr = finetune_cfg.get("cos_lr", train_cfg.get("cos_lr", True))
+        freeze = finetune_cfg.get("freeze")
+        close_mosaic = finetune_cfg.get("close_mosaic")
     else:
         epochs = args.epochs or train_cfg["epochs"]
         lr0 = train_cfg["learning_rate"]
         run_name = args.name or train_cfg.get("name", "run")
+        mosaic = train_cfg.get("mosaic", 1.0)
+        mixup = train_cfg.get("mixup", 0.0)
+        patience = train_cfg.get("patience", 20)
+        cos_lr = train_cfg.get("cos_lr", True)
+        freeze = None
+        close_mosaic = None
 
     batch = args.batch_size or train_cfg["batch_size"]
     device = args.device or str(train_cfg.get("device", 0))
@@ -116,19 +128,23 @@ def main() -> int:
         batch=batch,
         imgsz=cfg["model"]["imgsz"],
         lr0=lr0,
-        patience=train_cfg.get("patience", 20),
+        patience=patience,
         device=device,
         workers=train_cfg.get("workers", 4),
         seed=train_cfg.get("seed", 42),
-        mosaic=train_cfg.get("mosaic", 1.0),
-        mixup=train_cfg.get("mixup", 0.0),
-        cos_lr=train_cfg.get("cos_lr", True),
+        mosaic=mosaic,
+        mixup=mixup,
+        cos_lr=cos_lr,
         amp=train_cfg.get("amp", True),
         project=str(ROOT / train_cfg.get("project", "results/station_a")),
         name=run_name,
         exist_ok=True,
         verbose=True,
     )
+    if freeze is not None:
+        train_kwargs["freeze"] = freeze
+    if close_mosaic is not None:
+        train_kwargs["close_mosaic"] = close_mosaic
 
     if args.resume:
         train_kwargs["resume"] = args.resume
@@ -143,6 +159,9 @@ def main() -> int:
         "epochs": epochs,
         "batch_size": batch,
         "lr0": lr0,
+        "mosaic": mosaic,
+        "mixup": mixup,
+        "freeze": freeze,
         "data_yaml": data_yaml,
         "run_dir": str(getattr(results, "save_dir", train_kwargs["project"])),
     }
