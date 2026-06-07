@@ -10,7 +10,7 @@
 |---|------|
 | **最终目标** | 可交付的工业视觉平台：五工位检测 + 编排 + 部署 + Copilot 运维，能接入真机与 MES |
 | **当前能力** | 训练/评估/ONNX 部署、假产线 OK/NG、队列混流、检验日报、RAG 运维（见验收清单） |
-| **扩展方向** | 实拍标定、换型 fine-tune、TensorRT、光学选型、PLC/MES — 见 `PROJECT_VISION.md` §3 |
+| **扩展方向** | Platform V2（IVP-CAVE：AD+VLM）、实拍标定、换型 fine-tune、TensorRT、光学选型、PLC/MES — 见 `PROJECT_VISION.md` §3 |
 
 ## 产线场景（默认）
 
@@ -62,6 +62,7 @@ python deploy\latency_report.py
 | [`PROJECT_PRINCIPLES.md`](PROJECT_PRINCIPLES.md) | 协作规则、本机 vs 线上分工 |
 | [`OPERATIONS_GUIDE.md`](OPERATIONS_GUIDE.md) | 环境、训练、部署日常操作 |
 | [`ROADMAP.md`](ROADMAP.md) | 学习路径与阶段验收 |
+| [`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md) | **Platform V2：双级 AD + VLM 规划** |
 | [`docs/operations/CHANGEOVER.md`](docs/operations/CHANGEOVER.md) | 换型与 Kaggle 增量训练 |
 | [`docs/training/STATION_A_NEU_DET_KAGGLE.md`](docs/training/STATION_A_NEU_DET_KAGGLE.md) | 工位 A Kaggle 训练（推荐） |
 | [`docs/copilot/COPILOT_FULL.md`](docs/copilot/COPILOT_FULL.md) | Copilot Full 配置 |

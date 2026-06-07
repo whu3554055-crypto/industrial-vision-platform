@@ -101,3 +101,39 @@
 ## 踩坑日志
 
 见 `docs/journal/`（ONNX GPU、B 标定、PaddleOCR、Phase1 Kaggle、假产线、延迟预算、Phase5 队列等）。
+
+---
+
+## Platform V2 — IVP-CAVE（第二期，独立分支）
+
+> 与学习路线 Phase 1–5 **并行演进**：Phase 1 基线已收尾；V2 在 `feature/platform-v2-tva` 上实现「异常检测 + VLM + RAG」认知升级。  
+> **完整规划**：[`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md)
+
+### V2.1 AD 基座（P0）
+
+- [ ] `ok_bank` 数据集与 `train_ad.py`
+- [ ] T0 EfficientAD 全图热力图
+- [ ] T1 PatchCore ROI 分数
+- [ ] 离线验收：FP 较 Phase 1 ↓30%
+
+### V2.2 AD × YOLO 融合（P0）
+
+- [ ] 融合分与灰区路由
+- [ ] 全图 AD 补漏（无框高异常）
+- [ ] `config/cave_presets.yaml` 默认 `mass_complex`
+
+### V2.3 VLM 结构化判定（P0）
+
+- [ ] Qwen2.5-VL + `defect_verdict_v1` schema
+- [ ] 工艺 RAG 在线检索（T2）
+- [ ] golden_set ≥92% 专家一致率
+
+### V2.4–V2.5 闭环与集成（P1）
+
+- [ ] 人机复核 → 三级记忆库更新
+- [ ] `/inspect/v2`、orchestrator v2、日报含 AD 热力图与 VLM 依据
+- [ ] Copilot Tools：`ad_score`、`vlm_verdict`、`explain_verdict`
+
+### V2.6 前沿实验（P2）
+
+- [ ] UniAD / LoRA 小 VLM / TensorRT AD benchmark

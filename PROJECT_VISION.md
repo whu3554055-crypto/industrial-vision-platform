@@ -106,14 +106,29 @@
 ```
 当前基线（公开集 + 合成 + 假产线）✅
         ↓
+┌───────────────────────────────────────────────────┐
+│  Platform V2 — IVP-CAVE（分支 feature/platform-v2-tva）│
+│  双级 AD + VLM 结构化判定 + RAG 工艺联动 + 记忆库反馈   │
+│  详见 docs/planning/PLATFORM_PHASE_II_CAVE.md      │
+└───────────────────────────────────────────────────┘
+        ↓
 真机标定 + 现场采图（B/C 精度可信）
         ↓
-模型 fine-tune / 换型（A 过杀与漏检达标）
+模型 fine-tune / 换型（A 过杀与漏检达标；可与 V2 AD 并行）
         ↓
 部署固化（TensorRT / 工控机 + 队列节拍对齐）
         ↓
 MES / 运维大屏 / Copilot 知识库按厂内 SOP 扩充
 ```
+
+### 4.1 Platform V2 定位
+
+| 项 | 说明 |
+|----|------|
+| **目标** | 从「能检」到「懂工艺、少误报、可进化、可审计」 |
+| **架构** | IVP-CAVE：YOLO → 双级 AD → VLM+RAG → Policy+反馈 |
+| **默认场景** | 金属冲压表面，`mass_complex` Preset |
+| **与 Phase 1** | 复用 YOLO/Copilot/Orchestrator/Deploy，增量模块在 `ivp/cave/` |
 
 ---
 
@@ -125,3 +140,4 @@ MES / 运维大屏 / Copilot 知识库按厂内 SOP 扩充
 | [`ALGORITHM_DECISION.md`](ALGORITHM_DECISION.md) | 算法拍板 |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | 模块边界与数据流 |
 | [`ROADMAP.md`](ROADMAP.md) | 分阶段学习与验收 |
+| [`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md) | **Platform V2 / IVP-CAVE 规划** |

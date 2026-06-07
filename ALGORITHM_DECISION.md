@@ -120,3 +120,37 @@ Halcon/VisionPro：**用 OpenCV 实现同等流程**，文档中维护「算子�
 - Halcon/VisionPro 商用授权（仅文档对照）
 - C# WinForms 大 UI（Phase 3 可选薄壳）
 - 自研 Transformer 检测头（分散精力）
+
+---
+
+## 10. Platform V2 — IVP-CAVE（2026-06-07 拍板）
+
+**场景**：Phase 1 难例暴露的过杀/漏检/无工艺上下文；金属冲压表面质检。  
+**详细规划**：[`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md)
+
+### 结论
+
+> **IVP-CAVE 瀑布架构**：T0 YOLO + 双级异常检测 → T1 融合路由 → T2 VLM 结构化判定 + 工艺 RAG → T3 Policy 与记忆库反馈。异常检测与 VLM 为 **标准模块**。
+
+### 子模块选型
+
+| 层级 | 模块 | 选型 | 备选 |
+|------|------|------|------|
+| T0 感知 | 目标检测 | YOLOv8/v11（保持 Phase 1） | RT-DETR 实验分支 |
+| T0 感知 | 全图 AD | **EfficientAD**（anomalib） | PaDiM |
+| T1 融合 | ROI AD | **PatchCore + DINOv2-ViT-S** | ViT+MoCo |
+| T1 融合 | 记忆库 | FAISS 三级库（normal / hard / confirmed） | — |
+| T2 认知 | VLM | **Qwen2.5-VL-7B** 本地 INT4 | Qwen-VL API |
+| T2 认知 | 工艺 RAG | 现有 FAISS + bge-large-zh | — |
+| T3 决策 | Policy | YAML Preset + JSON schema 输出 | — |
+| T3 反馈 | 增量 | 记忆库更新 + 可选 LoRA | 全量 YOLO 重训 |
+
+### 默认 Preset
+
+`mass_complex`：全图+ROI AD，灰区 ~15% 进 VLM，在线 P95 <200ms。
+
+### V2 暂不引入
+
+- 100% 在线全图 VLM（成本与节拍不可接受）
+- Halcon Deep Learning 闭源栈（文档对照即可）
+- 端到端单一 VLM 替代全链路（不可验收）
