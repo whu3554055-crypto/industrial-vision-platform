@@ -113,7 +113,7 @@
 ### V2-Lite L0 — 基线（P0）
 
 - [ ] 复现 `hard_cases.json`（FP=197, FN=172）+ `threshold_sweep.json`
-- [ ] `data/processed/ad/ok_bank/` + `pseudo_defect/`
+- [ ] `prepare_ad_datasets.py` → ok_bank≥200 + pseudo_defect≥50
 
 ### V2-Lite L1 — 检测器 + 高 ROI 后处理（P0）
 

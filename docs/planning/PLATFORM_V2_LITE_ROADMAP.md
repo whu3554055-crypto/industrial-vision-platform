@@ -171,8 +171,7 @@ flowchart TD
 |------|-------------|------|
 | L0.1 | `python station_a_defect\scripts\analyze_hard_cases.py --top-k 20` | `hard_cases.json` |
 | L0.2 | `python station_a_defect\scripts\threshold_sweep.py` | `threshold_sweep.json` |
-| L0.3 | 建 `data/processed/ad/ok_bank/`（train OK 图 ≥200） | AD 训练集 |
-| L0.4 | 建 `data/processed/ad/pseudo_defect/`（合成粉尘/反光 ≥50） | 误报测试集 |
+| L0.3–L0.4 | `python station_a_defect\scripts\prepare_ad_datasets.py` | ok_bank≥200 + pseudo≥50 |
 
 **验收**：FP=197、FN=172 可复现。
 
@@ -362,7 +361,8 @@ main
 
 - **一个对话 = 一个里程碑**；验收后再开新对话。
 - 首条消息：`读 CURSOR_START + L[X] 节 + 一句话任务`。
-- 你跑 Kaggle/长训练；回话只贴 **FP、FN、mAP50、ONNX ms** 四元组。
+- **AI 不代跑脚本**：只修代码 + 给 PowerShell 命令；你本机/线上执行（见 `PROJECT_PRINCIPLES.md` §3）。
+- 回话只贴 **FP、FN、mAP50、ONNX ms** 四元组，或报错末 15 行。
 - 每完成一阶段：更新 `CURSOR_START.md` §3「当前焦点」。
 
 ### 14.2 L0 本机命令（完整可复制）
@@ -379,7 +379,7 @@ Test-Path data\processed\neu_det\data.yaml       # 须 True
 
 # --- L0 主流程 ---
 python station_a_defect\scripts\analyze_hard_cases.py --split test --top-k 20
-python station_a_defect\scripts\threshold_sweep.py --weights checkpoints\station_a\best.pt
+python station_a_defect\scripts\threshold_sweep.py
 
 # --- 验收读数 ---
 (Get-Content results\station_a\hard_cases.json | ConvertFrom-Json).total_fp   # 目标 197
