@@ -2,7 +2,15 @@
 
 面向工业自动化产线的 **多工位视觉检测 + LLM 运维 Copilot** 实战项目。
 
-通过一条完整产线（五个工位 + Copilot + 编排 + 部署）练到**能独立交付并扩展到真实工业场景**：数据、训练、评估、部署、产线编排、运维文档全链路。当前在无真机条件下，用 NEU 公开集与合成工位数据完成端到端验收，并预留真机标定等扩展 backlog。
+通过一条完整产线（五个工位 + Copilot + 编排 + 部署）建成**可复用、可扩展到真实工业场景**的软件基线。当前在无真机条件下，用 NEU 公开集与合成工位数据完成端到端验收。
+
+**能力 · 扩展 · 最终目标**（详细说明）：[`PROJECT_VISION.md`](PROJECT_VISION.md)
+
+| | 摘要 |
+|---|------|
+| **最终目标** | 可交付的工业视觉平台：五工位检测 + 编排 + 部署 + Copilot 运维，能接入真机与 MES |
+| **当前能力** | 训练/评估/ONNX 部署、假产线 OK/NG、队列混流、检验日报、RAG 运维（见验收清单） |
+| **扩展方向** | 实拍标定、换型 fine-tune、TensorRT、光学选型、PLC/MES — 见 `PROJECT_VISION.md` §3 |
 
 ## 产线场景（默认）
 
@@ -46,6 +54,7 @@ python deploy\latency_report.py
 
 | 文档 | 用途 |
 |------|------|
+| [`PROJECT_VISION.md`](PROJECT_VISION.md) | **最终目标、当前能力、可扩展方向** |
 | [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) | 总验收清单、能力对照、产出路径 |
 | [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md) | **演示命令、报告字段、backlog 扩展步骤** |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | 系统架构与模块边界 |
@@ -73,8 +82,11 @@ python orchestrator\run_pipeline.py
 
 ## 扩展到真实工业场景
 
+演进路径与每项扩展的条件、步骤：[`PROJECT_VISION.md`](PROJECT_VISION.md) §3–§4 · [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md) §4
+
 | 方向 | 文档 |
 |------|------|
+| 愿景与能力总览 | [`PROJECT_VISION.md`](PROJECT_VISION.md) |
 | 实拍标定、测量精度 | `docs/journal/2026-06-06-station-b-calibration-pitfalls.md` |
 | 模型换型 / fine-tune | `docs/operations/CHANGEOVER.md` |
 | 节拍与部署选型 | `deploy/latency_report.py`、`docs/journal/2026-06-07-latency-budget.md` |

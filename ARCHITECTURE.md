@@ -1,5 +1,7 @@
 # 系统架构
 
+> **项目目标与扩展**：[`PROJECT_VISION.md`](PROJECT_VISION.md) — 本架构服务于「五工位 + Copilot + 部署」可接入真机的演进基线。
+
 ## 1. 总览
 
 ```
@@ -97,6 +99,7 @@ capture → calibrate (Charuco) → measure (sub-pixel edge) → tolerance
 
 | 文档 | 用途 |
 |------|------|
+| [`PROJECT_VISION.md`](PROJECT_VISION.md) | 最终目标、能力、可扩展方向 |
 | [`README.md`](README.md) | 项目入口、状态、快速演示 |
 | [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) | 总验收与能力对照 |
 | [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md) | 演示命令、报告字段、工业扩展 backlog |

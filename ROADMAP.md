@@ -2,7 +2,7 @@
 
 从新手到高级：**每阶段必须产出指标 JSON + 踩坑记录**（`docs/journal/` 自建笔记）。
 
-> **收尾状态（2026-06-07）**：见 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md)。学习目标已达成；真机标定、DDP、PDF 为 backlog。
+> **收尾状态（2026-06-07）**：见 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md)。**目标与扩展**：[`PROJECT_VISION.md`](PROJECT_VISION.md)。真机标定、DDP、PDF 为 backlog。
 
 ---
 

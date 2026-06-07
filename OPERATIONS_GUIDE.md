@@ -1,6 +1,6 @@
 # 环境与操作指南
 
-> **项目入口**：[`README.md`](README.md) · 总验收 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) · 演示交付 [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)  
+> **项目入口**：[`README.md`](README.md) · 愿景 [`PROJECT_VISION.md`](PROJECT_VISION.md) · 验收 [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) · 演示 [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)  
 > **分工**：本机 = 代码 + `verify_*` + 短推理；线上 = Kaggle 免费 GPU 训练（推荐）。
 
 ---

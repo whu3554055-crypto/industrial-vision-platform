@@ -5,7 +5,8 @@
 **收尾日期**：2026-06-07  
 **状态**：✅ **学习目标已达成**（无真机条件下最大化工业真实感）
 
-**演示与交付详解**：[`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)（命令含义、报告字段、backlog 步骤）
+**愿景与扩展**：[`PROJECT_VISION.md`](PROJECT_VISION.md)（最终目标、能力清单、演进路径）  
+**演示与交付**：[`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md)（命令含义、报告字段、backlog 步骤）
 
 ---
 
@@ -128,6 +129,7 @@ python copilot\scripts\summarize_production_run.py
 
 | 文档 | 用途 |
 |------|------|
+| `PROJECT_VISION.md` | 最终目标、能力、可扩展方向 |
 | `docs/DEMO_AND_REPORTING.md` | 演示命令、报告字段、backlog |
 | `ARCHITECTURE.md` | 五工位架构 |
 | `ALGORITHM_DECISION.md` | 算法拍板 |
