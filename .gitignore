@@ -26,9 +26,12 @@ wandb/
 .env
 .env.local
 
-# 本地协作文件（保留在工作区，不提交 Git）
+# Cursor IDE — 本地协作，不入 Git、不 push（见 COMMIT_GUIDELINES.md §Cursor）
 .cursor/
+.cursorrules
+.cursorignore
 CURSOR_START.md
+AGENTS.md
 
 # IDE
 .idea/
