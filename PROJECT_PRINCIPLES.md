@@ -31,15 +31,26 @@
 
 ---
 
-## 3. 高成本操作（AI 只给指令，你来执行）
+## 3. 用户执行、AI 只给指令（不代跑）
 
-以下操作 **AI 不自动执行**，只输出具体命令：
+**原则**：AI 负责改代码/修脚本错误 + 给出**可复制、可执行**的 PowerShell 命令；**不由 AI 在终端代跑**（耗时、浪费 token）。你执行后贴验收数字或报错摘要即可。
 
-- `pip install` 全量依赖 / 重装 PyTorch
-- 下载 GB 级数据集或预训练权重
-- 训练 >30 分钟或 >5 epoch
-- 下载 bge / Qwen 等大模型
-- Docker 镜像构建、TensorRT 编译
+### 3.1 一律由你执行
+
+| 类别 | 示例 |
+|------|------|
+| 环境与安装 | `pip install` 全量、重装 PyTorch |
+| 数据与权重 | GB 级下载、Kaggle 拉回 `best.pt` |
+| 训练 | >5 epoch、DDP、AD/VLM 长训 |
+| **本机评估脚本** | `analyze_hard_cases.py`、`threshold_sweep.py`、`benchmark.py`、`run_pipeline.py` |
+| 大模型 | bge / Qwen 下载、大批量 Copilot API |
+| 构建 | Docker、TensorRT 编译 |
+
+### 3.2 AI 仍会做
+
+- 修复脚本 bug（如缺默认参数、import 错误）
+- 编写/接入新模块（`ivp/cave/` 等）
+- 解读你贴的 FP/FN/mAP/ms 或报错末若干行
 
 ---
 
