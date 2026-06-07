@@ -1,10 +1,22 @@
 #!/usr/bin/env python3
-"""
-Train YOLO defect detector.
+"""训练 YOLO 缺陷检测器（工位 A）。
 
-Full training: run on AutoDL/Kaggle (see OPERATIONS_GUIDE.md).
-Local smoke: --epochs 3
-DDP: torchrun --nproc_per_node=2 scripts/train.py --config config.yaml --ddp
+干什么：
+  · 全量训练：AutoDL / Kaggle 上跑（见 docs/training/STATION_A_NEU_DET_KAGGLE.md）
+  · L1.2 增量 fine-tune：在已有 best.pt 上续训 50 epoch，压 model_fp
+  · 本机 smoke：--epochs 3 验证脚本与数据无误
+
+通俗类比：
+  全量训练像从零教新人认六种缺陷；
+  fine-tune 像老质检员加训——在已有经验上微调，专门减少「误报重复框」类错题。
+
+大概逻辑：
+  1. 读 config.yaml（数据路径、超参、architecture）
+  2. --finetune / --weights 指定起点权重，否则从 yolov8n.pt 预训练
+  3. model.train() → val → 复制 best.pt 到 checkpoints/station_a/
+  4. 保存 train_metrics.json
+
+产出：checkpoints/station_a/best.pt、results/station_a/train_metrics.json
 """
 
 from __future__ import annotations
@@ -34,6 +46,17 @@ def parse_args():
     p.add_argument("--device", type=str, default=None)
     p.add_argument("--ddp", action="store_true", help="Enable ultralytics multi-GPU DDP")
     p.add_argument("--resume", type=str, default=None, help="Resume from checkpoint path")
+    p.add_argument(
+        "--weights",
+        type=Path,
+        default=None,
+        help="Fine-tune from checkpoint (e.g. checkpoints/station_a/best.pt)",
+    )
+    p.add_argument(
+        "--finetune",
+        action="store_true",
+        help="L1.2: fine-tune from checkpoints/station_a/best.pt with finetune.* hyperparams",
+    )
     return p.parse_args()
 
 
@@ -52,16 +75,35 @@ def main() -> int:
         logger.error("Missing %s — run prepare_neu_det.py first", data_yaml)
         return 1
 
-    model_name = cfg["model"]["architecture"]
-    if cfg["model"].get("pretrained", True):
-        model_name = f"{model_name}.pt"
-
-    model = YOLO(model_name)
-
     train_cfg = cfg["training"]
-    epochs = args.epochs or train_cfg["epochs"]
+    finetune_cfg = train_cfg.get("finetune", {})
+    use_finetune = args.finetune or args.weights is not None
+
+    if args.finetune and args.weights is None:
+        args.weights = ROOT / "checkpoints" / "station_a" / "best.pt"
+
+    if use_finetune and args.weights is not None:
+        if not args.weights.exists():
+            logger.error("Fine-tune weights not found: %s", args.weights)
+            return 1
+        model = YOLO(str(args.weights))
+        logger.info("Fine-tune from %s", args.weights)
+    else:
+        model_name = cfg["model"]["architecture"]
+        if cfg["model"].get("pretrained", True):
+            model_name = f"{model_name}.pt"
+        model = YOLO(model_name)
+
+    if use_finetune:
+        epochs = args.epochs or finetune_cfg.get("epochs", 50)
+        lr0 = finetune_cfg.get("learning_rate", 0.001)
+        run_name = args.name or finetune_cfg.get("name", "neu_det_finetune")
+    else:
+        epochs = args.epochs or train_cfg["epochs"]
+        lr0 = train_cfg["learning_rate"]
+        run_name = args.name or train_cfg.get("name", "run")
+
     batch = args.batch_size or train_cfg["batch_size"]
-    name = args.name or train_cfg.get("name", "run")
     device = args.device or str(train_cfg.get("device", 0))
 
     if args.ddp:
@@ -73,7 +115,7 @@ def main() -> int:
         epochs=epochs,
         batch=batch,
         imgsz=cfg["model"]["imgsz"],
-        lr0=train_cfg["learning_rate"],
+        lr0=lr0,
         patience=train_cfg.get("patience", 20),
         device=device,
         workers=train_cfg.get("workers", 4),
@@ -83,7 +125,7 @@ def main() -> int:
         cos_lr=train_cfg.get("cos_lr", True),
         amp=train_cfg.get("amp", True),
         project=str(ROOT / train_cfg.get("project", "results/station_a")),
-        name=name,
+        name=run_name,
         exist_ok=True,
         verbose=True,
     )
@@ -96,13 +138,15 @@ def main() -> int:
 
     metrics_payload = {
         "model": cfg["model"]["architecture"],
+        "mode": "finetune" if use_finetune else "full",
+        "weights": str(args.weights) if use_finetune and args.weights else None,
         "epochs": epochs,
         "batch_size": batch,
+        "lr0": lr0,
         "data_yaml": data_yaml,
         "run_dir": str(getattr(results, "save_dir", train_kwargs["project"])),
     }
 
-    # validation metrics
     val_metrics = model.val(data=data_yaml, conf=cfg["evaluation"]["conf_threshold"])
     if hasattr(val_metrics, "results_dict"):
         metrics_payload["val"] = dict(val_metrics.results_dict)
@@ -112,7 +156,7 @@ def main() -> int:
             "map": float(getattr(val_metrics.box, "map", 0)),
         }
 
-    best = Path(train_kwargs["project"]) / name / "weights" / "best.pt"
+    best = Path(train_kwargs["project"]) / run_name / "weights" / "best.pt"
     if best.exists():
         ckpt_dir = ROOT / "checkpoints" / "station_a"
         ckpt_dir.mkdir(parents=True, exist_ok=True)

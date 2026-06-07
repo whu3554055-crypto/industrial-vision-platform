@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """难例分析：在 test 集上统计漏检(FN)与过杀(FP)，并导出 Top-K 可视化。
 
-干什么（L0 基线验收之一）：
+干什么（L0 基线验收 + L1.1 去重）：
   用**固定**的产线阈值（config.yaml 默认 conf=0.25, iou=0.45）跑一遍模型，
-  逐张对比「标准答案」(标注框) 与「模型答卷」(预测框)，数清漏检和误报。
+  逐张对比「标准答案」(标注框) 与「模型答卷」(预测框)，数清漏检和误报；
+  默认开启同类 IoU 去重，可用 --no-dedupe 对比 L0 基线。
 
 通俗类比：
   像老师按统一评分标准批改期末试卷——
@@ -14,8 +15,9 @@
 大概逻辑：
   1. 读 test 集每张图 + YOLO 标注真值(GT)
   2. 模型推理得到预测框
-  3. 同类且 IoU≥0.5 算「答对」；剩余 GT→漏检，剩余预测→过杀
-  4. 汇总 total_fn / total_fp，难例排序，保存 JSON + 可视化
+  3. ivp.cave.postprocess 同类 IoU 去重（保留最高 conf）
+  4. 同类且 IoU≥0.5 算「答对」；剩余 GT→漏检，剩余预测→过杀
+  5. 汇总 total_fn / total_fp，难例排序，保存 JSON + 可视化
 
 产出：results/station_a/hard_cases.json、hard_cases/*.jpg
 """
@@ -34,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from ivp.cave.postprocess import box_iou, maybe_dedupe_same_class, parse_postprocess_cfg
 from ivp.config_loader import env_override_data_root, load_yaml
 from ivp.logging_utils import setup_logger
 from ivp.metrics_io import load_metrics, save_metrics
@@ -50,20 +53,6 @@ def yolo_label_to_xyxy(line: str, img_w: int, img_h: int) -> tuple[int, float, n
     x2 = (xc + bw / 2) * img_w
     y2 = (yc + bh / 2) * img_h
     return cls_id, float(parts[5]) if len(parts) > 5 else 1.0, np.array([x1, y1, x2, y2], dtype=np.float32)
-
-
-def box_iou(a: np.ndarray, b: np.ndarray) -> float:
-    x1 = max(a[0], b[0])
-    y1 = max(a[1], b[1])
-    x2 = min(a[2], b[2])
-    y2 = min(a[3], b[3])
-    inter = max(0.0, x2 - x1) * max(0.0, y2 - y1)
-    if inter <= 0:
-        return 0.0
-    area_a = (a[2] - a[0]) * (a[3] - a[1])
-    area_b = (b[2] - b[0]) * (b[3] - b[1])
-    union = area_a + area_b - inter
-    return float(inter / union) if union > 0 else 0.0
 
 
 def load_gt(label_path: Path, img_w: int, img_h: int) -> list[dict]:
@@ -159,6 +148,17 @@ def main() -> int:
         action="store_true",
         help="Use best mAP50 from threshold_sweep.json instead of config.yaml defaults",
     )
+    p.add_argument(
+        "--no-dedupe",
+        action="store_true",
+        help="Skip same-class IoU dedup (compare L0 baseline)",
+    )
+    p.add_argument(
+        "--dedupe-iou",
+        type=float,
+        default=None,
+        help="Same-class dedup IoU threshold (default: config evaluation.postprocess.dedupe_iou)",
+    )
     args = p.parse_args()
 
     cfg = env_override_data_root(load_yaml(args.config))
@@ -176,6 +176,11 @@ def main() -> int:
     if args.iou is not None:
         iou_nms = args.iou
 
+    dedupe_enabled, dedupe_iou = parse_postprocess_cfg(ev)
+    dedupe_enabled = dedupe_enabled and not args.no_dedupe
+    if args.dedupe_iou is not None:
+        dedupe_iou = args.dedupe_iou
+
     data_yaml = Path(cfg["data"]["data_yaml"])
     with open(data_yaml, "r", encoding="utf-8") as f:
         data_cfg = yaml.safe_load(f)
@@ -192,10 +197,19 @@ def main() -> int:
         logger.error("No images in %s", split_dir)
         return 1
 
-    logger.info("Analyzing %d images (%s), conf=%.2f iou_nms=%.2f", len(images), args.split, conf, iou_nms)
+    logger.info(
+        "Analyzing %d images (%s), conf=%.2f iou_nms=%.2f dedupe=%s (iou=%.2f)",
+        len(images),
+        args.split,
+        conf,
+        iou_nms,
+        dedupe_enabled,
+        dedupe_iou if dedupe_enabled else 0.0,
+    )
 
     cases: list[dict] = []
     total_fn = total_fp = total_gt = total_pred = 0
+    total_pred_raw = total_dedupe_removed = 0
 
     for img_path in images:
         img = cv2.imread(str(img_path))
@@ -216,6 +230,13 @@ def main() -> int:
                         "box": xyxy.astype(np.float32),
                     }
                 )
+
+        raw_pred_count = len(preds)
+        total_pred_raw += raw_pred_count
+        preds, removed = maybe_dedupe_same_class(
+            preds, enabled=dedupe_enabled, dedupe_iou=dedupe_iou
+        )
+        total_dedupe_removed += removed
 
         _, _, fn_gt, fp_pred = match_boxes(gts, preds, args.match_iou)
         fn_count, fp_count = len(fn_gt), len(fp_pred)
@@ -291,6 +312,12 @@ def main() -> int:
         "conf": conf,
         "iou_nms": iou_nms,
         "match_iou": args.match_iou,
+        "postprocess": {
+            "dedupe_enabled": dedupe_enabled,
+            "dedupe_iou": dedupe_iou if dedupe_enabled else None,
+            "total_pred_before_dedupe": total_pred_raw,
+            "total_dedupe_removed": total_dedupe_removed,
+        },
         "total_gt_boxes": total_gt,
         "total_pred_boxes": total_pred,
         "total_fn": total_fn,
@@ -300,9 +327,11 @@ def main() -> int:
     }
     metrics_path = save_metrics("station_a", "hard_cases", summary)
     logger.info(
-        "Summary: GT=%d Pred=%d FN=%d FP=%d | saved %d visuals -> %s",
+        "Summary: GT=%d Pred=%d (raw=%d dedupe_removed=%d) FN=%d FP=%d | saved %d visuals -> %s",
         total_gt,
         total_pred,
+        total_pred_raw,
+        total_dedupe_removed,
         total_fn,
         total_fp,
         len(export_cases),

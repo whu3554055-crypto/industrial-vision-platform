@@ -3,6 +3,7 @@
 - 仅用户要求时提交
 - 小粒度 commit，一条逻辑一个 commit
 - message 用通俗中文，说明「为什么」
+- Python 模块注释见 [`PROJECT_PRINCIPLES.md`](PROJECT_PRINCIPLES.md) §7
 
 ## Cursor 协作文件（仅本地）
 

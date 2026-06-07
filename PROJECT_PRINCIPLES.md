@@ -87,4 +87,34 @@ flowchart LR
 2. 模型为什么选它、损失/指标是什么？
 3. 调参改动了什么、指标变化多少？
 4. 怎么部署推理、延迟多少？
-5. 失败案例/N G 怎么分析与迭代？
+---
+
+## 7. Python 脚本与模块注释
+
+**凡新建或实质改动的 `.py` 文件**（含 `scripts/`、`ivp/`、`orchestrator/`、`deploy/`），模块顶部 docstring 须与 [`station_a_defect/scripts/analyze_hard_cases.py`](station_a_defect/scripts/analyze_hard_cases.py) 同风格，便于本人与 AI 快速理解用途。
+
+### 7.1 必备段落（按顺序）
+
+| 段落 | 内容 |
+|------|------|
+| **标题** | 一行：本文件做什么（可含里程碑如 L1.1） |
+| **干什么** | 2–4 行：场景、输入输出、与 config/产线的关系 |
+| **通俗类比** | 用日常比喻说明核心概念（如「批改试卷」「灵敏度旋钮」） |
+| **大概逻辑** | 编号步骤 1–5 条：主流程，不写实现细节 |
+| **产出 / 调用方** | 脚本写产出路径；库模块写「谁 import 它」 |
+
+可执行脚本加 `#!/usr/bin/env python3`；纯库模块可省略。
+
+### 7.2 维护时机
+
+- **新建** Python 文件：写代码同时写齐 docstring，不要事后补一句英文摘要。
+- **改动** Python 文件：若行为、CLI、产出路径变了，**同步改** docstring 对应段落（尤其「干什么」「大概逻辑」「产出」）。
+- 函数/类内部：仅对非显而易见的业务逻辑加短注释；避免复述代码。
+
+### 7.3 参考样例
+
+- 评估脚本：`station_a_defect/scripts/analyze_hard_cases.py`、`threshold_sweep.py`
+- 库模块：`ivp/cave/postprocess.py`、`ivp/inference_backend.py`
+- 编排：`orchestrator/production_runners.py`
+
+AI 协作时默认遵守本节；细则亦见本地 `.cursor/rules/`（不入 Git）。

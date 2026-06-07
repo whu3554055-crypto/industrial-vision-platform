@@ -1,5 +1,26 @@
-"""Per-station runners for sequential production-line demo."""
+#!/usr/bin/env python3
+"""五工位产线顺序跑线：A→B→C→D→E 单件流转与 OK/NG 汇总。
 
+干什么：
+  为 orchestrator 提供各工位的「单步跑法」——读图/权重/标定，返回统一 StationOutput；
+  工位 A 在 YOLO 推理后接入 ivp.cave.postprocess 同类 IoU 去重（L1.1）。
+
+通俗类比：
+  像汽车总装线上的五个质检岗位——
+  · A：表面缺陷（YOLO 看图 + 去重复框）
+  · B：宽度尺寸（边缘 + 标定换算 mm）
+  · C：模板定位（旋转金字塔匹配）
+  · D：批次号 OCR（正则校验）
+  · E：3D 段差（深度图 ROI 高度差）
+  每岗独立判 OK/NG/SKIP，最后汇总整件结论。
+
+大概逻辑：
+  1. run_station_a … run_station_e：单工位推理/测量，封装为 StationOutput
+  2. run_production_line：读 line YAML，按序调用各 runner，跳过 disabled 工位
+  3. 汇总 ng_stations、skip_stations、overall_verdict
+
+调用方：orchestrator/run_production_line.py
+"""
 from __future__ import annotations
 
 import re
@@ -33,8 +54,18 @@ class StationOutput:
         return asdict(self)
 
 
-def run_station_a(image: Path, weights: Path, conf: float, iou: float) -> StationOutput:
+def run_station_a(
+    image: Path,
+    weights: Path,
+    conf: float,
+    iou: float,
+    *,
+    dedupe_enabled: bool = True,
+    dedupe_iou: float = 0.4,
+) -> StationOutput:
     from ultralytics import YOLO
+
+    from ivp.cave.postprocess import maybe_dedupe_same_class
 
     if not image.exists():
         return StationOutput("station_a_defect", False, "SKIP", f"image missing: {image}")
@@ -43,23 +74,36 @@ def run_station_a(image: Path, weights: Path, conf: float, iou: float) -> Statio
 
     model = YOLO(str(weights))
     result = model.predict(source=str(image), conf=conf, iou=iou, verbose=False)[0]
-    defects = []
+    raw: list[dict] = []
     if result.boxes is not None:
         names = result.names
         for box in result.boxes:
-            defects.append(
+            cls_id = int(box.cls.item())
+            raw.append(
                 {
-                    "class": names[int(box.cls.item())],
+                    "class": names[cls_id],
+                    "cls": cls_id,
                     "conf": round(float(box.conf.item()), 4),
+                    "xyxy": [round(float(v), 2) for v in box.xyxy[0].tolist()],
                 }
             )
+    kept, removed = maybe_dedupe_same_class(
+        raw, enabled=dedupe_enabled, dedupe_iou=dedupe_iou
+    )
+    defects = [{"class": d["class"], "conf": d["conf"]} for d in kept]
     verdict = "NG" if defects else "OK"
     return StationOutput(
         "station_a_defect",
         True,
         verdict,
         f"{len(defects)} defect(s) detected",
-        {"image": str(image), "defects": defects, "conf": conf, "iou": iou},
+        {
+            "image": str(image),
+            "defects": defects,
+            "conf": conf,
+            "iou": iou,
+            "dedupe_removed": removed,
+        },
     )
 
 
@@ -175,12 +219,20 @@ def run_production_line(line_cfg: dict) -> dict[str, Any]:
     ev = a_cfg["evaluation"]
     conf = float(ev["conf_threshold"])
     iou = float(ev["iou_threshold"])
+    from ivp.cave.postprocess import parse_postprocess_cfg
+
+    dedupe_enabled, dedupe_iou = parse_postprocess_cfg(ev)
 
     part_id = line_cfg.get("part_id", "UNKNOWN")
     stations_cfg = line_cfg.get("stations", {})
     sequence = [
         ("station_a_defect", lambda s: run_station_a(
-            ROOT / s["image"], ROOT / s["weights"], conf, iou
+            ROOT / s["image"],
+            ROOT / s["weights"],
+            conf,
+            iou,
+            dedupe_enabled=dedupe_enabled,
+            dedupe_iou=dedupe_iou,
         )),
         ("station_b_measure", lambda s: run_station_b(ROOT / s["image"], ROOT / s["calib"])),
         ("station_c_locate", lambda s: run_station_c(ROOT / s["scene"], ROOT / s["template"])),

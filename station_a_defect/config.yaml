@@ -21,6 +21,11 @@ training:
   epochs: 100
   batch_size: 16
   learning_rate: 0.01
+  # L1.2 fine-tune：python train.py --finetune（Kaggle 上执行）
+  finetune:
+    epochs: 50
+    learning_rate: 0.001
+    name: neu_det_finetune_v1
   patience: 20
   device: 0
   workers: 4
@@ -41,6 +46,10 @@ evaluation:
   threshold_sweep:
     conf: [0.15, 0.25, 0.35, 0.45]
     iou: [0.4, 0.45, 0.5, 0.55]
+  # L1.1 后处理：YOLO NMS 之后再做同类 IoU 去重（τ 略低于 iou_threshold）
+  postprocess:
+    dedupe_enabled: true
+    dedupe_iou: 0.4
 
 export:
   opset: 12

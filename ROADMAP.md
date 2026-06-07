@@ -117,7 +117,7 @@
 
 ### V2-Lite L1 — 检测器 + 高 ROI 后处理（P0）
 
-- [ ] 同类 IoU 去重（`ivp/cave/postprocess.py`）
+- [x] 同类 IoU 去重（`ivp/cave/postprocess.py`，L1.1）
 - [ ] Kaggle fine-tune 50ep（`CHANGEOVER.md`）
 - [ ] **yolo11n A/B**（与 fine-tune 同批；优胜者写 Preset）
 - [ ] 可选：per-class conf、crazing 过采样
