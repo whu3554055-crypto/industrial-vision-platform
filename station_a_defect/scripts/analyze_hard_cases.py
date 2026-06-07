@@ -1,5 +1,24 @@
 #!/usr/bin/env python3
-"""Find top hard cases (missed defects / false alarms) on test set."""
+"""难例分析：在 test 集上统计漏检(FN)与过杀(FP)，并导出 Top-K 可视化。
+
+干什么（L0 基线验收之一）：
+  用**固定**的产线阈值（config.yaml 默认 conf=0.25, iou=0.45）跑一遍模型，
+  逐张对比「标准答案」(标注框) 与「模型答卷」(预测框)，数清漏检和误报。
+
+通俗类比：
+  像老师按统一评分标准批改期末试卷——
+  · 漏检 FN：有缺陷但模型没框出来（该扣的分没扣到）
+  · 过杀 FP：模型多框了（标了卷上没有的错，含重复框）
+  最后按「错题最多」排出 Top 20 份卷子，画成图方便人工复盘。
+
+大概逻辑：
+  1. 读 test 集每张图 + YOLO 标注真值(GT)
+  2. 模型推理得到预测框
+  3. 同类且 IoU≥0.5 算「答对」；剩余 GT→漏检，剩余预测→过杀
+  4. 汇总 total_fn / total_fp，难例排序，保存 JSON + 可视化
+
+产出：results/station_a/hard_cases.json、hard_cases/*.jpg
+"""
 
 from __future__ import annotations
 

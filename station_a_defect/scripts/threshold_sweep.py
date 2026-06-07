@@ -1,5 +1,25 @@
 #!/usr/bin/env python3
-"""Sweep conf/iou thresholds on validation set."""
+"""阈值扫描：在 val 集上网格搜索 conf×iou，找 mAP 较优的组合（L0 基线验收之二）。
+
+干什么：
+  不逐张看图，而是在验证集上批量试多组「灵敏度旋钮」组合，
+  记录每组对应的 mAP50，供分析/对比用（产线默认阈值仍以 config.yaml 拍板为准）。
+
+通俗类比：
+  像调试金属探测器的「灵敏度」和「去重距离」——
+  · conf：多敏感才报警（低→多报、高→少报）
+  · iou：两个框多近算同一个缺陷（NMS 用）
+  在练习场(val)上把旋钮拧一圈，记下哪档综合得分(mAP50)最高；
+  真正上线用哪档，还要看过杀/漏检权衡（见 analyze_hard_cases）。
+
+大概逻辑：
+  1. 从 config.yaml 读取 conf/iou 候选列表（默认各 4 档，共 16 组）
+  2. 对每组调用 model.val() 在 val 集上评估
+  3. 保存 grid[{conf, iou, map50}, ...] 到 JSON
+
+产出：results/station_a/threshold_sweep.json
+（analyze_hard_cases --use-sweep-best 可读取其中最优 mAP50 组合做对比，非部署默认）
+"""
 
 from __future__ import annotations
 
@@ -21,7 +41,12 @@ logger = setup_logger("threshold_sweep")
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--config", type=Path, default=ROOT / "station_a_defect" / "config.yaml")
-    p.add_argument("--weights", type=Path, required=True)
+    p.add_argument(
+        "--weights",
+        type=Path,
+        default=ROOT / "checkpoints" / "station_a" / "best.pt",
+        help="Model weights (default: checkpoints/station_a/best.pt)",
+    )
     args = p.parse_args()
 
     cfg = env_override_data_root(load_yaml(args.config))
