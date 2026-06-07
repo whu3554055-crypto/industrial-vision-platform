@@ -336,12 +336,17 @@ Kaggle T4 100 epoch NEU-DET 训练完成。
 | Kaggle 国内访问慢 | 开代理或错峰；Dataset 上传可夜间进行 |
 | L1.2 找不到 best.pt | 确认 Add Data 含 `station-a-best-pt`；Cell 1 打印 `WEIGHTS:` |
 | L1.2 Cell 4 应用哪个命令 | `train.py --finetune`（§10），**不是** Phase 1 的 `--epochs 100` |
+| L1.2 fine-tune 后 FP 反升 | 见 [`journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)；勿直接覆盖产线 best.pt |
+| EarlyStopping @ epoch 1 | val 无提升，权重≈起点；转 L2 AD，勿再堆 YOLO fine-tune |
+| mAP50 在哪 | `train_metrics.json`，不在 `hard_cases.json` |
 
 ---
 
-## 10. L1.2 fine-tune（50 epoch，V2-Lite）
+## 10. L1.2 fine-tune（V2-Lite，config → `training.finetune`）
 
-在 Phase 1 的 `checkpoints/station_a/best.pt` 上增量训练，调用 `train.py --finetune`（超参见 `station_a_defect/config.yaml` → `training.finetune`）。
+在 Phase 1 的 `checkpoints/station_a/best.pt` 上增量训练，调用 `train.py --finetune`（当前 config 为 **v2 保守超参**：30 ep、lr0=0.0003、mosaic=0、freeze=10）。
+
+> **2026-06-07 结论**：v1/v2 在 NEU test 上均未优于「Phase 1 权重 + L1.1 去重」，**不采纳 fine-tune 权重**。完整踩坑见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。下一步优先 **L2 PatchCore AD**。
 
 ### 10.1 本机准备
 
@@ -442,13 +447,16 @@ os.chdir(WORK)
 
 应输出 `Dataset verification PASSED`。
 
-#### Cell 4 — fine-tune 50 epoch
+#### Cell 4 — fine-tune（读 config `training.finetune`）
 
 ```python
 import os
 os.chdir(WORK)
-!python station_a_defect/scripts/train.py --finetune --config station_a_defect/config.yaml
+!python station_a_defect/scripts/train.py --finetune
 ```
+
+日志应含 `neu_det_finetune_v2`、`Starting training for 30 epochs`（或 config 中 epochs）。  
+`--config station_a_defect/config.yaml` 可省略（默认即该路径）。
 
 OOM 时：
 
@@ -468,7 +476,7 @@ shutil.copytree(WORK / "checkpoints" / "station_a", out / "checkpoints" / "stati
 metrics = WORK / "results" / "station_a" / "train_metrics.json"
 if metrics.exists():
     shutil.copy2(metrics, out / "train_metrics.json")
-run_dir = WORK / "results" / "station_a" / "neu_det_finetune_v1"
+run_dir = WORK / "results" / "station_a" / "neu_det_finetune_v2"
 if run_dir.exists():
     shutil.make_archive("/kaggle/working/station_a_finetune_ultra_logs", "zip", run_dir)
 shutil.make_archive("/kaggle/working/station_a_finetune_output", "zip", out)
@@ -483,8 +491,19 @@ Save & Run All → Output 下载 **`station_a_finetune_output.zip`**。
 - [ ] 三个 Dataset 已上传且 Notebook 已 Add Data
 - [ ] Cell 2 出现 `WORK OK, best.pt: True`
 - [ ] Cell 3 PASSED
-- [ ] Cell 4 完成 50 epoch（或 OOM 后 batch 8 重跑）
+- [ ] Cell 4 完成（v2 约 30 epoch 或 EarlyStop；**训完须 L1.4 对比再决定是否替换 best.pt**）
 - [ ] 已下载 `station_a_finetune_output.zip`
+
+### 10.4 踩坑摘要（详见 journal）
+
+| 现象 | 处理 |
+|------|------|
+| test FP 反升（v1: 210，v2: 200） | 不采纳；保持 Phase 1 best.pt + L1.1 去重 |
+| EarlyStopping best @ epoch 1 | fine-tune 对 val 无增益，转 L2 AD |
+| 只看 val mAP 采纳 | 必须同时看 `analyze_hard_cases` test FP/FN |
+| `hard_cases.json` 无 mAP50 | 看 `train_metrics.json` 或 `model.val()` |
+
+全文：[`2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)
 
 ---
 
@@ -510,7 +529,7 @@ python station_a_defect\scripts\analyze_hard_cases.py --top-k 20 --no-dedupe
 
 **L1 总验收**（相对 L0 基线 FP=197、FN=172）：FP ↓≥25%（≤148）；FN 恶化 ≤10%（≤189）；ONNX mean ms ≤ Phase1×1.2。
 
-记录指标到 `docs/journal/`（日期按实际）。
+**2026-06-07**：fine-tune 未达标；产线最优仍为 Phase 1 + 去重（FP≈187）。记录见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。
 
 ---
 

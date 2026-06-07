@@ -95,7 +95,8 @@ python station_a_defect\scripts\analyze_hard_cases.py --split test --top-k 20
 1. ~~部署阈值拍板~~ → 已采用 **conf=0.25, iou=0.45**（见 `config.yaml`）
 2. **重标/复核**：Top 20 图中 patches↔inclusion 边界样本人工看一遍
 3. **训练**：对 crazing/rolled-in_scale 过采样或单独加数据增强（低对比度）
-4. **后处理**：同类框 IoU 去重，避免为压 FP 再把 conf 降到 0.15
+4. ~~**后处理**：同类框 IoU 去重~~ → 已完成 L1.1（[`2026-06-07-station-a-l1-finetune-pitfalls.md`](2026-06-07-station-a-l1-finetune-pitfalls.md) 含 L1 收口）
+5. **L2 AD**：YOLO fine-tune v1/v2 均未采纳产线；下一步 PatchCore 滤伪（见 V2-Lite L2）
 
 ---
 

@@ -182,11 +182,12 @@ flowchart TD
 | 步骤 | 执行方 | 说明 |
 |------|--------|------|
 | L1.1 后处理去重 | AI + 你验收 | `ivp/cave/postprocess.py`：同类 IoU>τ 保留最高 conf |
-| L1.2 fine-tune 50ep | **你** Kaggle | [`STATION_A_NEU_DET_KAGGLE.md` §10](../training/STATION_A_NEU_DET_KAGGLE.md)；`pack_kaggle_upload.py` + `train.py --finetune` |
-| L1.3 yolo11n A/B | **你** 可选同批 | `architecture: yolo11n`，同参数 50ep |
+| L1.2 fine-tune | **你** Kaggle | 已实验 v1/v2 **均未采纳产线** → [`journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)；操作见 [`STATION_A_NEU_DET_KAGGLE.md` §10](../training/STATION_A_NEU_DET_KAGGLE.md) |
+| L1.3 yolo11n A/B | **暂停** | fine-tune 两次无效后再试 ROI 低 |
 | L1.4 回本机验证 | **你** | [`STATION_A_NEU_DET_KAGGLE.md` §11](../training/STATION_A_NEU_DET_KAGGLE.md)：export ONNX → benchmark → analyze_hard_cases |
 
-**验收**：FP ↓≥25%；FN 恶化 ≤10%；ONNX ms ≤ 基线×1.2。
+**验收**：FP ↓≥25%；FN 恶化 ≤10%；ONNX ms ≤ 基线×1.2。  
+**2026-06-07 实测**：L1.1 去重后 FP=187；fine-tune **未达标**，产线保持 Phase 1 权重 → 累计 FP 目标改由 **L2 AD + L3 融合** 达成。
 
 ---
 

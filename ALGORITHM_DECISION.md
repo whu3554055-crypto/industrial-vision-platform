@@ -144,10 +144,10 @@ Halcon/VisionPro：**用 OpenCV 实现同等流程**，文档中维护「算子�
 | T3 决策 | Policy | YAML Preset + `fusion_trace` JSON | — |
 | 训练迭代 | fine-tune | 50ep from `best.pt` | 100ep 从零（不必要） |
 
-### YOLOv11 拍板
+**2026-06-07 NEU 实测**：v1/v2 fine-tune 均未改善 test FP（相对 Phase1+去重）；产线保持 Phase1 权重。**yolo11n A/B 暂停**；压 FP 改走 PatchCore AD。见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。
 
 - Ultralytics 同 API；`config.yaml` → `architecture: yolo11n` 即可 A/B。
-- **不与去重/AD 替代**：11n 在 L1 与 8n fine-tune **同批对照**；采纳需 FP/FN 不劣且 ONNX ms ≤ 基线×1.2。
+- **不与去重/AD 替代**：11n 在 L1 与 8n fine-tune **同批对照**（fine-tune 已两次无效，11n **暂停**）；采纳需 FP/FN 不劣且 ONNX ms ≤ 基线×1.2。
 - 默认产线权重在 A/B 完成前保持 **yolov8n**。
 
 ### IVP-CAVE 完整版增量（L6+）

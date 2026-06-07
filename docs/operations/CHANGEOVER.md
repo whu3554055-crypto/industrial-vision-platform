@@ -36,7 +36,9 @@ python station_a_defect\scripts\verify_dataset.py
 **逐步操作（Phase 1 + L1.2 fine-tune）**：[`docs/training/STATION_A_NEU_DET_KAGGLE.md`](../training/STATION_A_NEU_DET_KAGGLE.md)
 
 - Phase 1 从零 100 epoch → 文档 **§3**
-- **L1.2 增量 fine-tune 50 epoch** → 文档 **§10**（`train.py --finetune`）
+- **L1.2 增量 fine-tune** → 文档 **§10**（`train.py --finetune`）
+
+> **2026-06-07 踩坑**：NEU 上 v1/v2 fine-tune 均未改善 test FP，产线仍用 Phase 1 权重 + L1.1 去重。详见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。过杀下一步优先 **L2 PatchCore AD**，勿再堆 YOLO fine-tune。
 
 本机打包（上传 Kaggle 前必跑）：
 
