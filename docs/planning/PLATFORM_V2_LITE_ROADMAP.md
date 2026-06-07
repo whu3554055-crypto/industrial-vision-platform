@@ -350,3 +350,58 @@ main
 | [`ROADMAP.md`](../../ROADMAP.md) | 里程碑勾选 |
 | [`CHANGEOVER.md`](../../docs/operations/CHANGEOVER.md) | L1 fine-tune |
 | [`docs/journal/2026-06-06-station-a-hard-cases.md`](../../docs/journal/2026-06-06-station-a-hard-cases.md) | 痛点证据 |
+| 本地 `CURSOR_START.md` §6.1 / §8 | **L0 可执行命令**、新对话模板（不入 Git） |
+
+---
+
+## 14. Cursor 协作与 L0 可执行步骤（省 token）
+
+> 本地副本与阶段首条消息模板见 **`CURSOR_START.md` §6.1、§8**（`.gitignore`，换机需自行维护或从本文复制）。
+
+### 14.1 协作原则
+
+- **一个对话 = 一个里程碑**；验收后再开新对话。
+- 首条消息：`读 CURSOR_START + L[X] 节 + 一句话任务`。
+- 你跑 Kaggle/长训练；回话只贴 **FP、FN、mAP50、ONNX ms** 四元组。
+- 每完成一阶段：更新 `CURSOR_START.md` §3「当前焦点」。
+
+### 14.2 L0 本机命令（完整可复制）
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+
+# --- 前置检查（缺则先补）---
+Test-Path checkpoints\station_a\best.pt          # 须 True
+Test-Path data\processed\neu_det\data.yaml       # 须 True
+# 数据缺失：python station_a_defect\scripts\prepare_neu_det.py --skip-download
+#           python station_a_defect\scripts\verify_dataset.py
+
+# --- L0 主流程 ---
+python station_a_defect\scripts\analyze_hard_cases.py --split test --top-k 20
+python station_a_defect\scripts\threshold_sweep.py --weights checkpoints\station_a\best.pt
+
+# --- 验收读数 ---
+(Get-Content results\station_a\hard_cases.json | ConvertFrom-Json).total_fp   # 目标 197
+(Get-Content results\station_a\hard_cases.json | ConvertFrom-Json).total_fn   # 目标 172
+```
+
+| 产出 | 路径 |
+|------|------|
+| 难例指标 | `results/station_a/hard_cases.json` |
+| Top20 图 | `results/station_a/hard_cases/` |
+| 扫阈网格 | `results/station_a/threshold_sweep.json` |
+
+### 14.3 各阶段新对话首条（摘要）
+
+| 阶段 | 首条要点 |
+|------|----------|
+| L0 | 基线已复现 → 要 ok_bank 抽样脚本 |
+| L1.1 | 实现 `postprocess.py` 去重 |
+| L1 训完 | 贴 8n/11n 四元组，问是否采纳 11n |
+| L2 | `train_ad.py` + `ad_roi.py` |
+| L3 | `fusion` + `policy` + `eval_fusion` |
+| L5 | orchestrator + `/inspect/v2` |
+| L6+ | 读 CAVE 文档，单项启动 |
+
+完整模板见 `CURSOR_START.md` §8.3。
