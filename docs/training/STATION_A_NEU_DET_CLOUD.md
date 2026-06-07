@@ -261,56 +261,22 @@ python deploy\benchmark.py --model checkpoints\station_a\best.onnx
 
 ---
 
-## 4. Kaggle 免费 GPU（零预算完整 Phase 1）
+## 4. Kaggle 免费 GPU（零预算）
 
-适合：**预算为零且不缩水**（全量 NEU + 100 epoch + 本机 ONNX 验收）。
+适合：**预算为零且不缩水**（全量 NEU + 100 epoch 或 L1.2 fine-tune + 本机 ONNX 验收）。
 
-> **逐步操作（推荐）**：见专文 [`STATION_A_NEU_DET_KAGGLE.md`](STATION_A_NEU_DET_KAGGLE.md)（含 `data.yaml` path 修复、可复制 Notebook Cell）。
+> **唯一逐步手册**：[`STATION_A_NEU_DET_KAGGLE.md`](STATION_A_NEU_DET_KAGGLE.md)  
+> - Phase 1 从零训练 → §3  
+> - **L1.2 fine-tune 50ep** → §10  
+> - 本机打包 → `python station_a_defect\scripts\pack_kaggle_upload.py --target all`
 
 ### 4.1 准备
 
 1. https://www.kaggle.com → Settings → **Phone Verification** → 开启 **GPU**
-2. 上传 Dataset：`neu_det`（本机 `data/processed/neu_det` 打 zip）
-3. New Notebook → Add Data → 选你的 dataset + 可选代码 dataset
+2. 本机 `pack_kaggle_upload.py` 生成 zip 并上传 Dataset（见 KAGGLE 文档 §1–§2）
+3. New Notebook → Add Data → 选 Dataset → 按文档 §3 或 §10 粘贴 Cell
 
-### 4.2 Notebook 示例
-
-Settings → Accelerator → **GPU T4 x2**
-
-```python
-# Cell 1 — 安装
-!pip install -q ultralytics
-
-# Cell 2 — 路径（按你的 Dataset 挂载名调整）
-import os, shutil
-from pathlib import Path
-
-WORK = Path("/kaggle/working/ivp")
-if not WORK.exists():
-    shutil.copytree("/kaggle/input/<你的代码dataset名>", WORK)
-    # 或 git clone
-
-DATA = Path("/kaggle/input/<你的neu-det-dataset名>")
-shutil.copytree(DATA, WORK / "data/processed/neu_det")
-
-os.environ["IVP_ROOT"] = str(WORK)
-os.environ["DATA_ROOT"] = str(WORK / "data/processed/neu_det")
-os.chdir(WORK)
-!python station_a_defect/scripts/verify_dataset.py
-```
-
-```python
-# Cell 3 — 训练（注意 9h session 限制）
-os.chdir(WORK / "station_a_defect")
-!python scripts/train.py --config config.yaml --epochs 100 --name kaggle_run1
-```
-
-```python
-# Cell 4 — 打包输出
-!zip -r /kaggle/working/station_a_output.zip results/station_a checkpoints
-```
-
-Output 页下载 `station_a_output.zip`，解压到本机对应目录。
+> 下文旧版简化 Cell **已废弃**，请以 `STATION_A_NEU_DET_KAGGLE.md` 为准。
 
 ### 4.3 Kaggle 限制
 

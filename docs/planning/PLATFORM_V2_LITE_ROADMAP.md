@@ -139,10 +139,10 @@ model:
 ```
 
 ```python
-# Kaggle fine-tune 示例（与 8n 对照）
-from ultralytics import YOLO
-m = YOLO("yolo11n.pt")  # 或 YOLO("checkpoints/station_a/best.pt") 续训需实测兼容性
-m.train(data="data/processed/neu_det/data.yaml", epochs=50, ...)
+# Kaggle fine-tune（与 8n 对照）— 完整 Cell 见 STATION_A_NEU_DET_KAGGLE.md §10
+# 本机先：python station_a_defect/scripts/pack_kaggle_upload.py --target all
+# Notebook Cell 4：
+# !python station_a_defect/scripts/train.py --finetune --config station_a_defect/config.yaml
 ```
 
 ### 5.4 是否上 11s / 11m
@@ -182,9 +182,9 @@ flowchart TD
 | 步骤 | 执行方 | 说明 |
 |------|--------|------|
 | L1.1 后处理去重 | AI + 你验收 | `ivp/cave/postprocess.py`：同类 IoU>τ 保留最高 conf |
-| L1.2 fine-tune 50ep | **你** Kaggle | `YOLO('best.pt').train(epochs=50)` |
+| L1.2 fine-tune 50ep | **你** Kaggle | [`STATION_A_NEU_DET_KAGGLE.md` §10](../training/STATION_A_NEU_DET_KAGGLE.md)；`pack_kaggle_upload.py` + `train.py --finetune` |
 | L1.3 yolo11n A/B | **你** 可选同批 | `architecture: yolo11n`，同参数 50ep |
-| L1.4 回本机验证 | **你** | export ONNX → benchmark → analyze_hard_cases |
+| L1.4 回本机验证 | **你** | [`STATION_A_NEU_DET_KAGGLE.md` §11](../training/STATION_A_NEU_DET_KAGGLE.md)：export ONNX → benchmark → analyze_hard_cases |
 
 **验收**：FP ↓≥25%；FN 恶化 ≤10%；ONNX ms ≤ 基线×1.2。
 

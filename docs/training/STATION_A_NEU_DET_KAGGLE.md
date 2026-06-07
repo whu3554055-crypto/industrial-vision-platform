@@ -1,10 +1,13 @@
-# 工位 A：NEU-DET 零预算完整 Phase 1（Kaggle）
+# 工位 A：NEU-DET 零预算 Kaggle 训练（Phase 1 + L1.2）
 
-> **你的选择**：零预算 + **不缩水**（全量 NEU、100 epoch、`train.py`、本机 threshold_sweep / ONNX / journal）  
+> **Phase 1**：全量 NEU、100 epoch 从零训练 → **§3** Notebook  
+> **L1.2 fine-tune**：在已有 `best.pt` 上 50 epoch → **§10** Notebook（需第三个 Dataset）  
 > **平台**：Kaggle 免费 GPU（T4，约 30h/周）  
 > **前提**：本机 `verify_dataset.py` 已 PASSED（train ~1259 / val ~269 / test ~271）
 
-与 `PROJECT_PRINCIPLES.md` 一致：**脚本与 config 不缩水**；训练在 Kaggle 跑，权重回本机走同一套 `infer` / `export` 流程。
+与 `PROJECT_PRINCIPLES.md` 一致：**脚本与 config 不缩水**；训练在 Kaggle 跑，权重回本机走同一套验收流程。
+
+**本机打包唯一入口**：`station_a_defect/scripts/pack_kaggle_upload.py`（§1；勿用 Windows `Compress-Archive`）。
 
 ---
 
@@ -32,61 +35,31 @@ flowchart LR
 
 ## 1. 本机：打包（你来执行）
 
-### 1.1 打包数据集（必须用 Python，勿用 Compress-Archive）
-
-Windows 的 `Compress-Archive` 会在 zip 内写入反斜杠 `\`，Kaggle 上传会报 **forbidden character `\`**。
+Windows 的 `Compress-Archive` 会在 zip 内写入反斜杠 `\`，Kaggle 上传会报 **forbidden character `\`**。  
+**统一用仓库脚本**（路径 posix、目录列表与线上一致）：
 
 ```powershell
 cd D:\repo\industrial-vision-platform
 .\.venv\Scripts\Activate.ps1
-python station_a_defect\scripts\verify_dataset.py
 
-python -c "
-import zipfile
-from pathlib import Path
-src = Path('data/processed/neu_det')
-out = Path('neu_det_kaggle.zip')
-if out.exists(): out.unlink()
-with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
-    for f in src.rglob('*'):
-        if f.is_file():
-            zf.write(f, f.relative_to(src).as_posix())
-print('OK:', out.resolve(), 'entries use / not backslash')
-"
+# Phase 1：数据 + 代码
+python station_a_defect\scripts\pack_kaggle_upload.py --target data
+python station_a_defect\scripts\pack_kaggle_upload.py --target code
+
+# L1.2 fine-tune：在上述基础上再打权重包
+python station_a_defect\scripts\pack_kaggle_upload.py --target weights
+
+# 或一次性（L1.2 推荐；会先 verify 再打三个 zip）
+python station_a_defect\scripts\pack_kaggle_upload.py --target all
 ```
 
-`neu_det_kaggle.zip` 解压后应直接看到 `data.yaml`、`images/`、`labels/`（无外层多余目录）。
+| 产出 zip | Kaggle Dataset slug 建议 | 内容 |
+|----------|-------------------------|------|
+| `neu_det_kaggle.zip` | `neu-det-kaggle` | 解压见 `data.yaml`、`images/`、`labels/` |
+| `ivp_code.zip` | `ivp-code` | `ivp/`、`station_a_defect/`、`orchestrator/` 等 |
+| `best_pt_kaggle.zip` | `station-a-best-pt` | 仅 `best.pt`（**L1.2 必需**） |
 
-### 1.2 打包代码（同样用 Python zip）
-
-```powershell
-cd D:\repo\industrial-vision-platform
-
-python -c "
-import zipfile
-from pathlib import Path
-root = Path('.')
-include_dirs = ['ivp', 'station_a_defect', 'scripts', 'deploy']
-include_files = ['config.yaml', 'requirements.txt', 'requirements-local-full.txt']
-skip = {'.venv', '.git', '__pycache__', 'data', 'checkpoints', 'results'}
-out = Path('ivp_code.zip')
-if out.exists(): out.unlink()
-with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
-    for d in include_dirs:
-        p = root / d
-        if not p.exists(): continue
-        for f in p.rglob('*'):
-            if f.is_file() and not any(s in f.parts for s in skip):
-                zf.write(f, f.as_posix())
-    for name in include_files:
-        f = root / name
-        if f.exists():
-            zf.write(f, f.as_posix())
-print('OK:', out.resolve())
-"
-```
-
-若有 `git archive -o ivp_code.zip HEAD` 也可用，但 **Windows 上仍建议用上面 Python 脚本**，避免路径分隔符问题。
+脚本实现：`station_a_defect/scripts/pack_kaggle_upload.py`。
 
 ---
 
@@ -95,9 +68,10 @@ print('OK:', out.resolve())
 1. 打开 https://www.kaggle.com → 登录
 2. **Settings** → **Phone Verification**（GPU 必需）
 3. **Create** → **New Dataset**：
-   - 上传 `neu_det_kaggle.zip`，Dataset 标题/slug 如 **`neu-det-kaggle`**
-   - 上传 `ivp_code.zip`，标题/slug 如 **`ivp-code`**
-4. Notebook **Add Data** 添加上述两个 Dataset
+   - 上传 `neu_det_kaggle.zip`，slug **`neu-det-kaggle`**
+   - 上传 `ivp_code.zip`，slug **`ivp-code`**
+   - **L1.2 另传** `best_pt_kaggle.zip`，slug **`station-a-best-pt`**
+4. Notebook **Add Data** 勾选所需 Dataset（Phase 1 两个；L1.2 三个）
 
 ### 2.1 挂载路径（新版 Kaggle，以你本机为准）
 
@@ -328,7 +302,7 @@ Kaggle T4 100 epoch NEU-DET 训练完成。
 - [ ] Notebook 内 `data.yaml` 的 `path` 已改为 Kaggle 路径
 - [ ] 线上 verify PASSED
 - [ ] `train.py --epochs 100` 完成
-- [ ] 已下载 `best.pt` + `train_metrics.json`
+- [ ] **L1.2**：`pack_kaggle_upload.py --target all` + KAGGLE §10 Notebook + 下载 finetune zip
 
 **本机验收**
 
@@ -360,10 +334,187 @@ Kaggle T4 100 epoch NEU-DET 训练完成。
 | CUDA OOM | `--batch-size 8`，**不要**减 epoch |
 | Session 9h 超时 | `--resume last.pt` 新 Session 续跑 |
 | Kaggle 国内访问慢 | 开代理或错峰；Dataset 上传可夜间进行 |
+| L1.2 找不到 best.pt | 确认 Add Data 含 `station-a-best-pt`；Cell 1 打印 `WEIGHTS:` |
+| L1.2 Cell 4 应用哪个命令 | `train.py --finetune`（§10），**不是** Phase 1 的 `--epochs 100` |
 
 ---
 
-## 9. 相关文档
+## 10. L1.2 fine-tune（50 epoch，V2-Lite）
+
+在 Phase 1 的 `checkpoints/station_a/best.pt` 上增量训练，调用 `train.py --finetune`（超参见 `station_a_defect/config.yaml` → `training.finetune`）。
+
+### 10.1 本机准备
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+python station_a_defect\scripts\pack_kaggle_upload.py --target all
+```
+
+上传三个 zip（§2）；Notebook **Add Data** 勾选 **`ivp-code`**、**`neu-det-kaggle`**、**`station-a-best-pt`**。
+
+Settings：**GPU T4**、**Internet On**。
+
+### 10.2 Notebook Cell（按序粘贴；`whu3554055` 改为你的 Kaggle 用户名）
+
+#### Cell 0 — 确认 data.yaml
+
+```python
+from pathlib import Path
+
+candidates = list(Path("/kaggle/input").rglob("data.yaml"))
+assert candidates, "未找到 data.yaml — 检查 Add Data、zip 内容"
+
+for yaml_path in candidates:
+    root = yaml_path.parent
+    n_train = len(list((root / "images" / "train").glob("*"))) if (root / "images" / "train").exists() else 0
+    print("DATA_ROOT:", root)
+    print("  images/train:", n_train)
+
+DATA_ROOT = candidates[0].parent
+assert len(list((DATA_ROOT / "images" / "train").glob("*"))) > 100, f"images/train 过少: {DATA_ROOT}"
+print("OK — use DATA_ROOT in Cell 1")
+```
+
+#### Cell 1 — 常量
+
+```python
+from pathlib import Path
+
+CODE_SRC = Path("/kaggle/input/datasets/whu3554055/ivp-code")
+# 若 zip 多一层 neu_det/，用 Cell 0 打印的路径：
+DATA_SRC = Path("/kaggle/input/datasets/whu3554055/neu-det-kaggle/neu_det")
+
+weights = list(Path("/kaggle/input").rglob("best.pt"))
+assert weights, "未找到 best.pt — 检查 station-a-best-pt Dataset"
+WEIGHTS_SRC = weights[0]
+print("CODE:", CODE_SRC)
+print("DATA:", DATA_SRC)
+print("WEIGHTS:", WEIGHTS_SRC)
+```
+
+#### Cell 2 — 安装、布局、放入旧权重
+
+```python
+# Kaggle 预装 RAPIDS/cuML 与 ultralytics 依赖可能版本冲突 — 警告可忽略，不影响 YOLO 训练
+!pip install -q --upgrade-strategy only-if-needed ultralytics PyYAML opencv-python-headless 2>/dev/null || \
+    pip install -q ultralytics PyYAML opencv-python-headless
+
+import os, shutil, yaml
+from pathlib import Path
+
+WORK = Path("/kaggle/working/ivp")
+if not (DATA_SRC / "data.yaml").exists():
+    DATA_ROOT = list(Path("/kaggle/input").rglob("data.yaml"))[0].parent
+else:
+    DATA_ROOT = DATA_SRC
+
+assert (CODE_SRC / "station_a_defect" / "scripts" / "train.py").exists(), f"bad CODE_SRC: {CODE_SRC}"
+assert (DATA_ROOT / "images" / "train").exists(), f"bad DATA_ROOT: {DATA_ROOT}"
+
+if WORK.exists():
+    shutil.rmtree(WORK)
+shutil.copytree(CODE_SRC, WORK)
+shutil.copytree(DATA_ROOT, WORK / "data" / "processed" / "neu_det")
+
+(WORK / "checkpoints" / "station_a").mkdir(parents=True, exist_ok=True)
+shutil.copy2(WEIGHTS_SRC, WORK / "checkpoints" / "station_a" / "best.pt")
+
+data_yaml = WORK / "data" / "processed" / "neu_det" / "data.yaml"
+meta = yaml.safe_load(data_yaml.read_text(encoding="utf-8"))
+meta["path"] = str(WORK / "data" / "processed" / "neu_det")
+data_yaml.write_text(yaml.dump(meta, allow_unicode=True, default_flow_style=False), encoding="utf-8")
+
+os.environ["IVP_ROOT"] = str(WORK)
+os.environ["DATA_ROOT"] = str(WORK / "data" / "processed" / "neu_det")
+print("WORK OK, best.pt:", (WORK / "checkpoints" / "station_a" / "best.pt").exists())
+```
+
+成功标志：`WORK OK, best.pt: True`（pip dependency conflicts **可忽略**，见 §8）。
+
+#### Cell 3 — 校验
+
+```python
+import os
+os.chdir(WORK)
+!python station_a_defect/scripts/verify_dataset.py
+```
+
+应输出 `Dataset verification PASSED`。
+
+#### Cell 4 — fine-tune 50 epoch
+
+```python
+import os
+os.chdir(WORK)
+!python station_a_defect/scripts/train.py --finetune --config station_a_defect/config.yaml
+```
+
+OOM 时：
+
+```python
+!python station_a_defect/scripts/train.py --finetune --batch-size 8
+```
+
+#### Cell 5 — 打包下载
+
+```python
+import shutil
+from pathlib import Path
+
+out = Path("/kaggle/working/station_a_finetune_output")
+out.mkdir(exist_ok=True)
+shutil.copytree(WORK / "checkpoints" / "station_a", out / "checkpoints" / "station_a", dirs_exist_ok=True)
+metrics = WORK / "results" / "station_a" / "train_metrics.json"
+if metrics.exists():
+    shutil.copy2(metrics, out / "train_metrics.json")
+run_dir = WORK / "results" / "station_a" / "neu_det_finetune_v1"
+if run_dir.exists():
+    shutil.make_archive("/kaggle/working/station_a_finetune_ultra_logs", "zip", run_dir)
+shutil.make_archive("/kaggle/working/station_a_finetune_output", "zip", out)
+print("Download: station_a_finetune_output.zip")
+```
+
+Save & Run All → Output 下载 **`station_a_finetune_output.zip`**。
+
+### 10.3 L1.2 检查清单
+
+- [ ] 本机 `pack_kaggle_upload.py --target all` 成功
+- [ ] 三个 Dataset 已上传且 Notebook 已 Add Data
+- [ ] Cell 2 出现 `WORK OK, best.pt: True`
+- [ ] Cell 3 PASSED
+- [ ] Cell 4 完成 50 epoch（或 OOM 后 batch 8 重跑）
+- [ ] 已下载 `station_a_finetune_output.zip`
+
+---
+
+## 11. L1.4 回本机验收（fine-tune 后）
+
+解压 `station_a_finetune_output.zip` 后：
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+
+Copy-Item -Force .\checkpoints\station_a\best.pt .\checkpoints\station_a\best.pt
+Copy-Item -Force .\train_metrics.json .\results\station_a\train_metrics.json
+
+# L1 主验收（默认含 L1.1 去重）
+python station_a_defect\scripts\analyze_hard_cases.py --top-k 20
+python station_a_defect\scripts\export_onnx.py --weights checkpoints\station_a\best.pt
+python deploy\benchmark.py --model checkpoints\station_a\best.onnx
+
+# 可选：与 L0 基线对比
+python station_a_defect\scripts\analyze_hard_cases.py --top-k 20 --no-dedupe
+```
+
+**L1 总验收**（相对 L0 基线 FP=197、FN=172）：FP ↓≥25%（≤148）；FN 恶化 ≤10%（≤189）；ONNX mean ms ≤ Phase1×1.2。
+
+记录指标到 `docs/journal/`（日期按实际）。
+
+---
+
+## 12. 相关文档
 
 - AutoDL 主路径（付费、更快）：[`STATION_A_NEU_DET_CLOUD.md`](STATION_A_NEU_DET_CLOUD.md)
 - Roboflow（仅当数据不在本机时）：[`STATION_A_NEU_DET_ROBOFLOW.md`](STATION_A_NEU_DET_ROBOFLOW.md) §7B

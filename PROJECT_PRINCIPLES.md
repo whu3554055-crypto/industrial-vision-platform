@@ -43,6 +43,7 @@
 | 数据与权重 | GB 级下载、Kaggle 拉回 `best.pt` |
 | 训练 | >5 epoch、DDP、AD/VLM 长训 |
 | **本机评估脚本** | `analyze_hard_cases.py`、`threshold_sweep.py`、`benchmark.py`、`run_pipeline.py` |
+| **Kaggle 打包上传** | `pack_kaggle_upload.py`；Notebook Cell 以 `docs/training/STATION_A_NEU_DET_KAGGLE.md` 为准 |
 | 大模型 | bge / Qwen 下载、大批量 Copilot API |
 | 构建 | Docker、TensorRT 编译 |
 

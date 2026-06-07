@@ -33,32 +33,38 @@ python station_a_defect\scripts\verify_dataset.py
 
 ### 2.2 Kaggle 训练（免费 GPU）
 
-详见 [`docs/training/STATION_A_NEU_DET_KAGGLE.md`](../training/STATION_A_NEU_DET_KAGGLE.md)。
+**逐步操作（Phase 1 + L1.2 fine-tune）**：[`docs/training/STATION_A_NEU_DET_KAGGLE.md`](../training/STATION_A_NEU_DET_KAGGLE.md)
 
-**增量 / fine-tune**（推荐，非从零）：
+- Phase 1 从零 100 epoch → 文档 **§3**
+- **L1.2 增量 fine-tune 50 epoch** → 文档 **§10**（`train.py --finetune`）
 
-```python
-# Kaggle Notebook 内
-from ultralytics import YOLO
-model = YOLO("/kaggle/input/your-weights/best.pt")  # 旧权重
-model.train(data="/kaggle/input/.../data.yaml", epochs=50, imgsz=640, ...)
-```
-
-本机 smoke（可选）：
+本机打包（上传 Kaggle 前必跑）：
 
 ```powershell
-python station_a_defect\scripts\train.py --epochs 3 --name changeover_smoke
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+python station_a_defect\scripts\pack_kaggle_upload.py --target all
 ```
 
-### 2.3 回本机验收
+本机 smoke（可选，3 epoch 验脚本）：
 
 ```powershell
+python station_a_defect\scripts\train.py --finetune --epochs 3 --name finetune_smoke
+```
+
+### 2.3 回本机验收（L1.4）
+
+见 [`STATION_A_NEU_DET_KAGGLE.md` §11](../training/STATION_A_NEU_DET_KAGGLE.md#11-l14-回本机验收fine-tune-后)。摘要：
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+
 # 覆盖 checkpoints/station_a/best.pt 后：
-python station_a_defect\scripts\infer.py --split test
 python station_a_defect\scripts\analyze_hard_cases.py --top-k 20
-python station_a_defect\scripts\review_hard_cases.py
 python station_a_defect\scripts\export_onnx.py --weights checkpoints\station_a\best.pt
 python deploy\benchmark.py --model checkpoints\station_a\best.onnx
+python station_a_defect\scripts\review_hard_cases.py
 python orchestrator\run_production_line.py --config orchestrator\production_line_ng.yaml
 ```
 
