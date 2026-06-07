@@ -104,7 +104,8 @@ capture → calibrate (Charuco) → measure (sub-pixel edge) → tolerance
 | [`PROJECT_ACCEPTANCE.md`](PROJECT_ACCEPTANCE.md) | 总验收与能力对照 |
 | [`docs/DEMO_AND_REPORTING.md`](docs/DEMO_AND_REPORTING.md) | 演示命令、报告字段、工业扩展 backlog |
 | [`docs/operations/CHANGEOVER.md`](docs/operations/CHANGEOVER.md) | 换型与增量训练 |
-| [`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md) | Platform V2 / IVP-CAVE 规划 |
+| [`docs/planning/PLATFORM_V2_LITE_ROADMAP.md`](docs/planning/PLATFORM_V2_LITE_ROADMAP.md) | **V2 默认落地**（L0–L6） |
+| [`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md) | V2 完整版 IVP-CAVE（L6+） |
 
 ## 12. 数据目录
 
@@ -116,15 +117,17 @@ data/
 └── README.md
 ```
 
-## 13. Platform V2 规划架构（IVP-CAVE，待实现）
+## 13. Platform V2 规划架构（V2-Lite 默认，待实现）
 
-分支 `feature/platform-v2-tva`。在 Phase 1 部署层之上增加认知瀑布，**不替换**五工位与 Copilot 骨架：
+分支 `feature/platform-v2-tva`。在 Phase 1 部署层之上增加检后融合层，**不替换**五工位与 Copilot 骨架。
+
+**V2-Lite（默认实现）**：
 
 ```
-station_a YOLO (T0) ──┬── ivp/cave/ad_global (EfficientAD)
-                      ├── ivp/cave/ad_roi (PatchCore) ── ivp/cave/memory_bank
-                      └── ivp/cave/fusion ── ivp/cave/vlm_verdict (+ copilot RAG)
-                                              └── ivp/cave/policy → orchestrator / MES
+station_a YOLO + postprocess ── ivp/cave/ad_roi (PatchCore)
+         └── ivp/cave/fusion ── ivp/cave/policy (Preset) → orchestrator / Copilot
 ```
 
-详见 [`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md)。
+**IVP-CAVE 完整版（L6+ 增量）**：+ `ad_global` (EfficientAD)、`memory_bank`、`vlm_verdict` (+ RAG)。
+
+详见 [`docs/planning/PLATFORM_V2_LITE_ROADMAP.md`](docs/planning/PLATFORM_V2_LITE_ROADMAP.md) · 完整版 [`PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md)。

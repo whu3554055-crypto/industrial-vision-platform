@@ -3,8 +3,13 @@
 **版本**: 1.0  
 **日期**: 2026-06-07  
 **分支**: `feature/platform-v2-tva`  
-**状态**: 规划已拍板，待分里程碑实现  
+**状态**: **Platform V2 最终目标**（第一里程碑见 V2-Lite，L5 通过后再进 L6+）  
 **前置**: Phase 1 完成（五工位 + Copilot Full + 假产线 + 队列延迟预算）
+
+> **V2 两阶段**  
+> - **第一里程碑**：[`PLATFORM_V2_LITE_ROADMAP.md`](PLATFORM_V2_LITE_ROADMAP.md)（L0–L5）  
+> - **最终目标**：**本文 IVP-CAVE**（L6+：EfficientAD 全图、VLM、三级记忆库）  
+> 不在 V2-Lite 未验收前并行铺开完整 CAVE 模块。
 
 > **IVP-CAVE** = **C**ascade **A**nomaly-**V**LM **E**ngine（瀑布式异常检测 + 视觉语言模型引擎）
 

@@ -107,14 +107,16 @@
 当前基线（公开集 + 合成 + 假产线）✅
         ↓
 ┌───────────────────────────────────────────────────┐
-│  Platform V2 — IVP-CAVE（分支 feature/platform-v2-tva）│
-│  双级 AD + VLM 结构化判定 + RAG 工艺联动 + 记忆库反馈   │
-│  详见 docs/planning/PLATFORM_PHASE_II_CAVE.md      │
+│  Platform V2-Lite（默认，feature/platform-v2-tva）     │
+│  去重 + fine-tune/yolo11n A/B + PatchCore + Policy   │
+│  详见 docs/planning/PLATFORM_V2_LITE_ROADMAP.md     │
 └───────────────────────────────────────────────────┘
+        ↓
+IVP-CAVE 完整版（L6+：双 AD + VLM + 记忆库，PLATFORM_PHASE_II_CAVE.md）
         ↓
 真机标定 + 现场采图（B/C 精度可信）
         ↓
-模型 fine-tune / 换型（A 过杀与漏检达标；可与 V2 AD 并行）
+换型 / ok_bank 更新（L1 fine-tune 已并入 V2-Lite）
         ↓
 部署固化（TensorRT / 工控机 + 队列节拍对齐）
         ↓
@@ -125,10 +127,11 @@ MES / 运维大屏 / Copilot 知识库按厂内 SOP 扩充
 
 | 项 | 说明 |
 |----|------|
-| **目标** | 从「能检」到「懂工艺、少误报、可进化、可审计」 |
-| **架构** | IVP-CAVE：YOLO → 双级 AD → VLM+RAG → Policy+反馈 |
-| **默认场景** | 金属冲压表面，`mass_complex` Preset |
-| **与 Phase 1** | 复用 YOLO/Copilot/Orchestrator/Deploy，增量模块在 `ivp/cave/` |
+| **第一里程碑** | **V2-Lite**（L0–L5）：去重 + AD 融合 + Preset，先验收 FP/FN |
+| **最终目标** | **完整 IVP-CAVE**（L6+）：双 AD + VLM + 记忆库，懂工艺、可审计 |
+| **架构** | 里程碑：YOLO → 去重 → PatchCore → Policy；最终：+ EfficientAD + VLM |
+| **默认场景** | 里程碑用 `mass_complex_lite`；最终用 `mass_complex` |
+| **与 Phase 1** | 复用 YOLO/Copilot/Orchestrator/Deploy，增量在 `ivp/cave/` |
 
 ---
 
@@ -140,4 +143,5 @@ MES / 运维大屏 / Copilot 知识库按厂内 SOP 扩充
 | [`ALGORITHM_DECISION.md`](ALGORITHM_DECISION.md) | 算法拍板 |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | 模块边界与数据流 |
 | [`ROADMAP.md`](ROADMAP.md) | 分阶段学习与验收 |
-| [`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md) | **Platform V2 / IVP-CAVE 规划** |
+| [`docs/planning/PLATFORM_V2_LITE_ROADMAP.md`](docs/planning/PLATFORM_V2_LITE_ROADMAP.md) | **V2 默认落地路线图** |
+| [`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md) | V2 完整版 IVP-CAVE（L6+） |

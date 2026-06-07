@@ -104,36 +104,46 @@
 
 ---
 
-## Platform V2 — IVP-CAVE（第二期，独立分支）
+## Platform V2 — 第一里程碑 V2-Lite → 最终目标 IVP-CAVE（第二期）
 
-> 与学习路线 Phase 1–5 **并行演进**：Phase 1 基线已收尾；V2 在 `feature/platform-v2-tva` 上实现「异常检测 + VLM + RAG」认知升级。  
-> **完整规划**：[`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md)
+> Phase 1 已收尾。**第一里程碑**：V2-Lite（L0–L5，约 6–8 周）。**最终目标**：完整 IVP-CAVE（L6+）。分支：`feature/platform-v2-tva`。  
+> **里程碑路线图**：[`docs/planning/PLATFORM_V2_LITE_ROADMAP.md`](docs/planning/PLATFORM_V2_LITE_ROADMAP.md)  
+> **最终目标规划**：[`docs/planning/PLATFORM_PHASE_II_CAVE.md`](docs/planning/PLATFORM_PHASE_II_CAVE.md)
 
-### V2.1 AD 基座（P0）
+### V2-Lite L0 — 基线（P0）
 
-- [ ] `ok_bank` 数据集与 `train_ad.py`
-- [ ] T0 EfficientAD 全图热力图
-- [ ] T1 PatchCore ROI 分数
-- [ ] 离线验收：FP 较 Phase 1 ↓30%
+- [ ] 复现 `hard_cases.json`（FP=197, FN=172）+ `threshold_sweep.json`
+- [ ] `data/processed/ad/ok_bank/` + `pseudo_defect/`
 
-### V2.2 AD × YOLO 融合（P0）
+### V2-Lite L1 — 检测器 + 高 ROI 后处理（P0）
 
-- [ ] 融合分与灰区路由
-- [ ] 全图 AD 补漏（无框高异常）
-- [ ] `config/cave_presets.yaml` 默认 `mass_complex`
+- [ ] 同类 IoU 去重（`ivp/cave/postprocess.py`）
+- [ ] Kaggle fine-tune 50ep（`CHANGEOVER.md`）
+- [ ] **yolo11n A/B**（与 fine-tune 同批；优胜者写 Preset）
+- [ ] 可选：per-class conf、crazing 过采样
+- [ ] 验收：FP ↓≥25%
 
-### V2.3 VLM 结构化判定（P0）
+### V2-Lite L2 — 单 AD（P0）
 
-- [ ] Qwen2.5-VL + `defect_verdict_v1` schema
-- [ ] 工艺 RAG 在线检索（T2）
-- [ ] golden_set ≥92% 专家一致率
+- [ ] `train_ad.py`（anomalib PatchCore，ok_bank）
+- [ ] `ivp/cave/ad_roi.py`
+- [ ] 验收：FP 再 ↓≥15%；伪缺陷误报 <5%
 
-### V2.4–V2.5 闭环与集成（P1）
+### V2-Lite L3–L5 — 融合与集成（P0）
 
-- [ ] 人机复核 → 三级记忆库更新
-- [ ] `/inspect/v2`、orchestrator v2、日报含 AD 热力图与 VLM 依据
-- [ ] Copilot Tools：`ad_score`、`vlm_verdict`、`explain_verdict`
+- [ ] `fusion.py` + `policy.py` + `cave_presets.yaml`（`mass_complex_lite`）
+- [ ] `eval_fusion.py`（val 标定 w/T，**现场不手拧 conf**）
+- [ ] orchestrator + `/inspect/v2` + Copilot `fusion_trace`
+- [ ] 验收：累计 FP ↓≥40%；P95 <80ms
 
-### V2.6 前沿实验（P2）
+### V2-Lite L4 / L6 — 可选
 
-- [ ] UniAD / LoRA 小 VLM / TensorRT AD benchmark
+- [ ] L4：ROI EfficientNet 与 PatchCore A/B
+- [ ] L6：升级完整 CAVE（见下）
+
+### IVP-CAVE 完整版（L6+，原 V2.1–V2.6）
+
+- [ ] T0 EfficientAD 全图 + 双 AD 融合
+- [ ] VLM `defect_verdict_v1` + golden_set ≥92%
+- [ ] 三级记忆库 + 复核闭环
+- [ ] UniAD / LoRA VLM / TensorRT AD（P2）
