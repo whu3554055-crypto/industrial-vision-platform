@@ -13,7 +13,15 @@ from ivp.cave.policy import (
     preset_from_grid_row,
     verdict_from_score,
 )
-from ivp.cave.postprocess import box_iou, dedupe_same_class, maybe_dedupe_same_class, parse_postprocess_cfg
+from ivp.cave.postprocess import (
+    box_iou,
+    dedupe_same_class,
+    filter_by_per_class_conf,
+    load_per_class_thresholds,
+    maybe_dedupe_same_class,
+    parse_per_class_conf_cfg,
+    parse_postprocess_cfg,
+)
 
 __all__ = [
     "FusionPreset",
@@ -25,7 +33,9 @@ __all__ = [
     "count_fn_fp",
     "crop_roi",
     "dedupe_same_class",
+    "filter_by_per_class_conf",
     "filter_active_detections",
+    "load_per_class_thresholds",
     "fuse_detection",
     "fuse_detections",
     "fuse_scores",
@@ -36,6 +46,7 @@ __all__ = [
     "match_boxes",
     "maybe_dedupe_same_class",
     "parse_ad_cfg",
+    "parse_per_class_conf_cfg",
     "parse_postprocess_cfg",
     "verdict_from_score",
 ]

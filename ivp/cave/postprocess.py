@@ -17,8 +17,8 @@
   3. 贪心：若与已保留框 IoU > τ，丢弃；否则保留
   4. 返回去重后的框列表 + 删除数量
 
-调用方：analyze_hard_cases、inference_backend、production_runners
-配置：station_a_defect/config.yaml → evaluation.postprocess
+调用方：analyze_hard_cases、eval_per_class_conf、inference_backend、production_runners
+配置：station_a_defect/config.yaml → evaluation.postprocess / evaluation.per_class_conf
 """
 
 from __future__ import annotations
@@ -109,3 +109,75 @@ def dedupe_same_class(
         kept.extend(cls_kept)
 
     return kept, removed
+
+
+def parse_per_class_conf_cfg(eval_cfg: dict[str, Any]) -> dict[str, Any]:
+    """从 evaluation 段读取 per_class_conf 标定/部署配置。"""
+    pcc = eval_cfg.get("per_class_conf", {})
+    return {
+        "enabled": bool(pcc.get("enabled", False)),
+        "min_conf": float(pcc.get("min_conf", 0.01)),
+        "calibrate_split": str(pcc.get("calibrate_split", "val")),
+        "max_fn_increase": int(pcc.get("max_fn_increase", 15)),
+        "fn_penalty_weight": float(pcc.get("fn_penalty_weight", 5.0)),
+        "conf_grid": [float(x) for x in pcc.get("conf_grid", [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45])],
+        "coordinate_descent_rounds": int(pcc.get("coordinate_descent_rounds", 3)),
+        "thresholds": dict(pcc.get("thresholds", {})),
+    }
+
+
+def thresholds_name_to_id(
+    thresholds_by_name: dict[str, float],
+    class_names: list[str],
+    *,
+    default_conf: float,
+) -> dict[int, float]:
+    """类名字典 → cls_id 字典；未列出的类用 default_conf。"""
+    by_id: dict[int, float] = {i: default_conf for i in range(len(class_names))}
+    for name, conf in thresholds_by_name.items():
+        if name in class_names:
+            by_id[class_names.index(name)] = float(conf)
+    return by_id
+
+
+def load_per_class_thresholds(
+    class_names: list[str],
+    *,
+    eval_cfg: dict[str, Any] | None = None,
+    metrics: dict[str, Any] | None = None,
+    default_conf: float,
+) -> dict[int, float] | None:
+    """从 config 或 per_class_conf.json 载荷解析 per-class 阈值（cls_id → conf）。"""
+    thresholds_by_name: dict[str, float] = {}
+    if metrics is not None:
+        sel = metrics.get("selection", metrics)
+        thresholds_by_name = dict(sel.get("thresholds", {}))
+    elif eval_cfg is not None:
+        pcc = parse_per_class_conf_cfg(eval_cfg)
+        if not pcc["enabled"] and not pcc["thresholds"]:
+            return None
+        thresholds_by_name = dict(pcc["thresholds"])
+    if not thresholds_by_name:
+        return None
+    return thresholds_name_to_id(thresholds_by_name, class_names, default_conf=default_conf)
+
+
+def filter_by_per_class_conf(
+    detections: list[dict],
+    thresholds_by_id: dict[int, float],
+    *,
+    default_conf: float | None = None,
+) -> list[dict]:
+    """按类阈值过滤：保留 conf >= thresholds[cls] 的框。"""
+    if not thresholds_by_id:
+        return list(detections)
+    kept: list[dict] = []
+    for det in detections:
+        cls_id = int(det["cls"])
+        thresh = thresholds_by_id.get(cls_id, default_conf)
+        if thresh is None:
+            kept.append(det)
+            continue
+        if float(det["conf"]) >= thresh:
+            kept.append(det)
+    return kept

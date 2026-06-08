@@ -57,6 +57,23 @@ evaluation:
   postprocess:
     dedupe_enabled: true
     dedupe_iou: 0.4
+  # T0-2 按类 conf：val 标定（eval_per_class_conf.py），test 验收（analyze_hard_cases --use-per-class-conf）
+  per_class_conf:
+    enabled: true
+    min_conf: 0.01
+    calibrate_split: val
+    max_fn_increase: 10
+    fn_penalty_weight: 5.0
+    conf_grid: [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45]
+    coordinate_descent_rounds: 3
+    # 标定后从 results/station_a/per_class_conf.json → selection.thresholds 抄入并设 enabled: true
+    thresholds:
+      crazing: 0.30
+      inclusion: 0.25
+      patches: 0.25
+      pitted_surface: 0.2
+      rolled-in_scale: 0.25
+      scratches: 0.35
 
 export:
   opset: 12
