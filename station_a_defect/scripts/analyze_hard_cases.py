@@ -461,7 +461,7 @@ def main() -> int:
         "--output-name",
         type=str,
         default=None,
-        help="Override metrics JSON stem (default: hard_cases_baseline or hard_cases_per_class)",
+        help="Override metrics JSON stem; with --compare writes {name}_baseline/per_class/compare",
     )
     p.add_argument(
         "--legacy-hard-cases",
@@ -527,17 +527,26 @@ def main() -> int:
     )
 
     if args.compare:
+        if args.output_name:
+            baseline_stem = f"{args.output_name}_baseline"
+            per_class_stem = f"{args.output_name}_per_class"
+            compare_stem = f"{args.output_name}_compare"
+        else:
+            baseline_stem = OUTPUT_BASELINE
+            per_class_stem = OUTPUT_PER_CLASS
+            compare_stem = OUTPUT_COMPARE
+
         baseline_summary, baseline_path, code_a = run_analysis(
             **common,
             use_per_class_conf=False,
-            output_stem=OUTPUT_BASELINE,
+            output_stem=baseline_stem,
             mode_label="baseline",
         )
         try:
             per_class_summary, per_class_path, code_b = run_analysis(
                 **common,
                 use_per_class_conf=True,
-                output_stem=OUTPUT_PER_CLASS,
+                output_stem=per_class_stem,
                 mode_label="per_class",
             )
         except RuntimeError as exc:
@@ -551,7 +560,7 @@ def main() -> int:
             baseline_path=baseline_path,
             per_class_path=per_class_path,
         )
-        compare_path = save_metrics("station_a", OUTPUT_COMPARE, compare_payload)
+        compare_path = save_metrics("station_a", compare_stem, compare_payload)
         acc = compare_payload["acceptance"]
         delta = compare_payload["delta"]
         logger.info(

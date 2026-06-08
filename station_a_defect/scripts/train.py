@@ -4,6 +4,7 @@
 干什么：
   · 全量训练：AutoDL / Kaggle 上跑（见 docs/training/STATION_A_NEU_DET_KAGGLE.md）
   · L1.2 增量 fine-tune：在已有 best.pt 上续训；v2 用 config finetune.*（低 lr、关 mosaic、freeze backbone）
+  · T1-2 yolo11n A/B：--finetune --from-pretrained 从 COCO 预训练 yolo11n.pt 起训（勿用 8n best.pt）
   · 本机 smoke：--epochs 3 验证脚本与数据无误
 
 通俗类比：
@@ -57,6 +58,11 @@ def parse_args():
         action="store_true",
         help="L1.2: fine-tune from checkpoints/station_a/best.pt with finetune.* hyperparams",
     )
+    p.add_argument(
+        "--from-pretrained",
+        action="store_true",
+        help="T1-2 A/B: fine-tune from config architecture COCO weights (e.g. yolo11n.pt), not best.pt",
+    )
     return p.parse_args()
 
 
@@ -80,10 +86,21 @@ def main() -> int:
     use_finetune = args.finetune or args.weights is not None
 
     if args.finetune and args.weights is None:
-        args.weights = ROOT / "checkpoints" / "station_a" / "best.pt"
-
-    if use_finetune and args.weights is not None:
-        if not args.weights.exists():
+        if args.from_pretrained:
+            arch = cfg["model"]["architecture"]
+            pretrained = arch if str(arch).endswith(".pt") else f"{arch}.pt"
+            args.weights = Path(pretrained)
+            model = YOLO(pretrained)
+            logger.info("Fine-tune from COCO pretrained %s (architecture=%s)", pretrained, arch)
+        else:
+            args.weights = ROOT / "checkpoints" / "station_a" / "best.pt"
+            if not args.weights.exists():
+                logger.error("Fine-tune weights not found: %s", args.weights)
+                return 1
+            model = YOLO(str(args.weights))
+            logger.info("Fine-tune from %s", args.weights)
+    elif use_finetune and args.weights is not None:
+        if not args.weights.exists() and not str(args.weights).endswith(".pt"):
             logger.error("Fine-tune weights not found: %s", args.weights)
             return 1
         model = YOLO(str(args.weights))

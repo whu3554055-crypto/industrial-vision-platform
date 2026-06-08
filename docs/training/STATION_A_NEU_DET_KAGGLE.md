@@ -353,7 +353,7 @@ Kaggle T4 100 epoch NEU-DET 训练完成。
 
 ## 10. L1.2 fine-tune（V2-Lite，config → `training.finetune`）
 
-在 Phase 1 的 `checkpoints/station_a/best.pt` 上增量训练，调用 `train.py --finetune`（当前 config 为 **v2 保守超参**：30 ep、lr0=0.0003、mosaic=0、freeze=10）。
+在 Phase 1 的 `checkpoints/station_a/best.pt` 上增量训练，调用 `train.py --finetune`（当前 config 为 **v2 保守超参**：**50 ep**、lr0=0.0003、mosaic=0、freeze=10）。
 
 > **2026-06-07 结论**：v1/v2 在 NEU test 上均未优于「Phase 1 权重 + L1.1 去重」，**不采纳 fine-tune 权重**。完整踩坑见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。下一步优先 **L2 PatchCore AD**。
 
@@ -464,13 +464,54 @@ os.chdir(WORK)
 !python station_a_defect/scripts/train.py --finetune
 ```
 
-日志应含 `neu_det_finetune_v2`、`Starting training for 30 epochs`（或 config 中 epochs）。  
+日志应含 `neu_det_finetune_v2`、`Starting training for 50 epochs`（或 config 中 epochs）。  
 `--config station_a_defect/config.yaml` 可省略（默认即该路径）。
 
 OOM 时：
 
 ```python
 !python station_a_defect/scripts/train.py --finetune --batch-size 8
+```
+
+#### Cell 4b — T1-2 yolo11n A/B（同 Session 或新 Notebook）
+
+**8n 与 11n 权重不通用**；11n 须改 config 后从 COCO 预训练起训（`--from-pretrained`），勿复用 `station-a-best-pt` 里的 8n `best.pt`。
+
+Cell 2 完成后，在 `WORK` 内改 architecture 并跑 11n：
+
+```python
+import yaml
+from pathlib import Path
+
+cfg_path = WORK / "station_a_defect" / "config.yaml"
+cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+cfg["model"]["architecture"] = "yolo11n"
+cfg_path.write_text(yaml.dump(cfg, allow_unicode=True, default_flow_style=False), encoding="utf-8")
+print("architecture -> yolo11n")
+```
+
+```python
+import os
+os.chdir(WORK)
+!python station_a_defect/scripts/train.py --finetune --from-pretrained --name neu_det_finetune_11n_v2
+```
+
+Cell 5 打包时把两次 run 的 `best.pt` 分目录保存（避免覆盖）：
+
+```python
+import shutil
+from pathlib import Path
+
+out = Path("/kaggle/working/station_a_finetune_ab")
+out.mkdir(exist_ok=True)
+for tag, run in [("8n", "neu_det_finetune_v2"), ("11n", "neu_det_finetune_11n_v2")]:
+    src = WORK / "results" / "station_a" / run / "weights" / "best.pt"
+    if src.exists():
+        dst = out / f"best_{tag}.pt"
+        shutil.copy2(src, dst)
+        print("packed", dst)
+shutil.make_archive("/kaggle/working/station_a_finetune_ab", "zip", out)
+print("Download: station_a_finetune_ab.zip")
 ```
 
 #### Cell 5 — 打包下载
@@ -500,7 +541,8 @@ Save & Run All → Output 下载 **`station_a_finetune_output.zip`**。
 - [ ] 三个 Dataset 已上传且 Notebook 已 Add Data
 - [ ] Cell 2 出现 `WORK OK, best.pt: True`
 - [ ] Cell 3 PASSED
-- [ ] Cell 4 完成（v2 约 30 epoch 或 EarlyStop；**训完须 L1.4 对比再决定是否替换 best.pt**）
+- [ ] Cell 4 完成（v2 约 50 epoch 或 EarlyStop；**训完须 L1.4 对比再决定是否替换 best.pt**）
+- [ ] **T1-2**：Cell 4b `yolo11n` + `--from-pretrained` 完成；`station_a_finetune_ab.zip` 含 `best_8n.pt` / `best_11n.pt`
 - [ ] 已下载 `station_a_finetune_output.zip`
 
 ### 10.4 踩坑摘要（详见 journal）
@@ -769,25 +811,38 @@ $m.passed
 
 ## 12. L1.4 回本机验收（fine-tune 后）
 
-解压 `station_a_finetune_output.zip` 后：
+解压 `station_a_finetune_output.zip` 或 `station_a_finetune_ab.zip` 后：
 
 ```powershell
 cd D:\repo\industrial-vision-platform
 .\.venv\Scripts\Activate.ps1
 
-Copy-Item -Force .\checkpoints\station_a\best.pt .\checkpoints\station_a\best.pt
-Copy-Item -Force .\train_metrics.json .\results\station_a\train_metrics.json
+# 勿直接覆盖产线 best.pt；先放到 sidecar 再验收
+New-Item -ItemType Directory -Force checkpoints\station_a\ab | Out-Null
+Copy-Item -Force .\best_8n.pt checkpoints\station_a\ab\best_8n_finetune_v2.pt
+Copy-Item -Force .\best_11n.pt checkpoints\station_a\ab\best_11n_finetune_v2.pt
 
-# L1 主验收（默认含 L1.1 去重）
-python station_a_defect\scripts\analyze_hard_cases.py --top-k 20
-python station_a_defect\scripts\export_onnx.py --weights checkpoints\station_a\best.pt
+# T1 主验收：dedupe + per-class conf（与当前产线 config 一致）
+python station_a_defect\scripts\analyze_hard_cases.py --compare --top-k 20 `
+  --weights checkpoints\station_a\ab\best_8n_finetune_v2.pt `
+  --output-name hard_cases_8n_finetune
+
+python station_a_defect\scripts\analyze_hard_cases.py --compare --top-k 20 `
+  --weights checkpoints\station_a\ab\best_11n_finetune_v2.pt `
+  --output-name hard_cases_11n_finetune
+
+# 读 compare 摘要（per_class 行即产线等价路径）
+(Get-Content results\station_a\hard_cases_8n_finetune_compare.json | ConvertFrom-Json).per_class
+(Get-Content results\station_a\hard_cases_11n_finetune_compare.json | ConvertFrom-Json).per_class
+
+python station_a_defect\scripts\export_onnx.py --weights checkpoints\station_a\ab\best_11n_finetune_v2.pt
 python deploy\benchmark.py --model checkpoints\station_a\best.onnx
-
-# 可选：与 L0 基线对比
-python station_a_defect\scripts\analyze_hard_cases.py --top-k 20 --no-dedupe
 ```
 
-**L1 总验收**（相对 L0 基线 FP=197、FN=172）：FP ↓≥25%（≤148）；FN 恶化 ≤10%（≤189）；ONNX mean ms ≤ Phase1×1.2。
+**采纳前对照**（你当前 T0 基线，per-class + dedupe）：FP=174、FN=186、`passed_fn=True`。
+
+**L1 总验收**（相对 L0 基线 FP=197、FN=172）：FP ↓≥25%（≤148）；FN 恶化 ≤10%（≤189）；ONNX mean ms ≤ Phase1×1.2。  
+**11n 额外**：ONNX ms ≤ 9.5×1.2；否则保留 8n。
 
 **2026-06-07**：fine-tune 未达标；产线最优仍为 Phase 1 + 去重（FP≈187）。记录见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。
 
