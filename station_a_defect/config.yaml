@@ -68,3 +68,28 @@ inference:
   save_txt: true
   save_conf: true
   line_width: 2
+
+# L2 PatchCore ROI AD（anomalib；DINOv2 留 L6 Dinomaly）
+ad:
+  ok_bank_dir: data/processed/ad/ok_bank
+  pseudo_defect_dir: data/processed/ad/pseudo_defect
+  checkpoint_dir: checkpoints/station_a/patchcore
+  train_project: results/station_a/patchcore_train
+  min_ok_count: 200
+  target_pseudo_fp_rate: 0.05
+  model:
+    backbone: wide_resnet50_2
+    # 弱网/离线：浏览器下载后放此路径，train_ad.py 会拷入 timm 缓存
+    weights_path: checkpoints/station_a/backbones/wide_resnet50_racm-8234f177.pth
+    layers: [layer2, layer3]
+    coreset_sampling_ratio: 0.1
+    num_neighbors: 9
+  train:
+    image_size: [128, 128]
+    batch_size: 32
+    num_workers: 0
+    device: 0
+  inference:
+    padding_ratio: 0.05
+    score_threshold_percentile: 95
+    max_ok_exceed_rate: 0.05

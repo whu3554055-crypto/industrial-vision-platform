@@ -1,9 +1,10 @@
-# 工位 A：NEU-DET 零预算 Kaggle 训练（Phase 1 + L1.2）
+# 工位 A：NEU-DET 零预算 Kaggle 训练（Phase 1 + L1.2 + L2 AD）
 
 > **Phase 1**：全量 NEU、100 epoch 从零训练 → **§3** Notebook  
 > **L1.2 fine-tune**：在已有 `best.pt` 上 50 epoch → **§10** Notebook（需第三个 Dataset）  
+> **L2 PatchCore AD**：`ok_bank` 建 memory bank → **§11** Notebook（需 `ivp-code` + `station-a-ad`）  
 > **平台**：Kaggle 免费 GPU（T4，约 30h/周）  
-> **前提**：本机 `verify_dataset.py` 已 PASSED（train ~1259 / val ~269 / test ~271）
+> **前提**：本机 `verify_dataset.py` 已 PASSED（train ~1259 / val ~269 / test ~271）；L2 另需 `prepare_ad_datasets.py`（ok≥200）
 
 与 `PROJECT_PRINCIPLES.md` 一致：**脚本与 config 不缩水**；训练在 Kaggle 跑，权重回本机走同一套验收流程。
 
@@ -51,6 +52,10 @@ python station_a_defect\scripts\pack_kaggle_upload.py --target weights
 
 # 或一次性（L1.2 推荐；会先 verify 再打三个 zip）
 python station_a_defect\scripts\pack_kaggle_upload.py --target all
+
+# L2 PatchCore AD：代码 + AD 数据集（与 Phase 1 无关，单独两包）
+python station_a_defect\scripts\pack_kaggle_upload.py --target code
+python station_a_defect\scripts\pack_kaggle_upload.py --target ad
 ```
 
 | 产出 zip | Kaggle Dataset slug 建议 | 内容 |
@@ -58,6 +63,7 @@ python station_a_defect\scripts\pack_kaggle_upload.py --target all
 | `neu_det_kaggle.zip` | `neu-det-kaggle` | 解压见 `data.yaml`、`images/`、`labels/` |
 | `ivp_code.zip` | `ivp-code` | `ivp/`、`station_a_defect/`、`orchestrator/` 等 |
 | `best_pt_kaggle.zip` | `station-a-best-pt` | 仅 `best.pt`（**L1.2 必需**） |
+| `ad_kaggle.zip` | `station-a-ad` | `ok_bank/`、`pseudo_defect/`（**L2 必需**） |
 
 脚本实现：`station_a_defect/scripts/pack_kaggle_upload.py`。
 
@@ -339,6 +345,9 @@ Kaggle T4 100 epoch NEU-DET 训练完成。
 | L1.2 fine-tune 后 FP 反升 | 见 [`journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](../journal/2026-06-07-station-a-l1-finetune-pitfalls.md)；勿直接覆盖产线 best.pt |
 | EarlyStopping @ epoch 1 | val 无提升，权重≈起点；转 L2 AD，勿再堆 YOLO fine-tune |
 | mAP50 在哪 | `train_metrics.json`，不在 `hard_cases.json` |
+| L2 `Folder image_size` | 更新 `ivp_code.zip`；anomalib 2.x 无此参数 |
+| L2 `Unknown device '0'` | 更新 `ad_roi.py`；或 `--eval-only` 复验 |
+| L2 `pseudo_fp_rate` 很高 | RGB/路径推理已修；仍高则见 journal L2 §踩坑5 |
 
 ---
 
@@ -507,7 +516,258 @@ Save & Run All → Output 下载 **`station_a_finetune_output.zip`**。
 
 ---
 
-## 11. L1.4 回本机验收（fine-tune 后）
+## 11. L2 PatchCore AD（`train_ad.py`）
+
+在 `ok_bank` 上训练 anomalib PatchCore（无反向传播，约 5–15 分钟/T4），导出 `model.pt` 并在 `pseudo_defect` 上验收误报率。
+
+> **2026-06-08 结论**：训练链路已通；验收注意 BGR/RGB、`device=0`、阈值标定。踩坑全文：[`2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)
+
+### 11.1 本机：打包（你来执行）
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+
+# 前置：AD 数据（缺则跑一次）
+# python station_a_defect\scripts\prepare_ad_datasets.py
+(Get-ChildItem data\processed\ad\ok_bank\*.jpg).Count        # ≥200
+(Get-ChildItem data\processed\ad\pseudo_defect\*.jpg).Count  # ≥50
+
+# 打包（勿用 Compress-Archive）
+python station_a_defect\scripts\pack_kaggle_upload.py --target code
+python station_a_defect\scripts\pack_kaggle_upload.py --target ad
+```
+
+上传 Kaggle Dataset：
+
+| zip | slug | 说明 |
+|-----|------|------|
+| `ivp_code.zip` | `ivp-code` | 含 `train_ad.py`、`ivp/cave/ad_roi.py`；有旧版请 **New Version** |
+| `ad_kaggle.zip` | `station-a-ad` | zip 根下为 `ok_bank/`、`pseudo_defect/` |
+
+### 11.2 Kaggle：新建 Notebook
+
+1. **Add Data** → `ivp-code`、`station-a-ad`
+2. **Settings** → GPU T4 x2、**Internet On**
+3. 按序粘贴 Cell 0–5 → **Save Version** → **Save & Run All**
+
+以下 `whu3554055` 改为你的 Kaggle 用户名（Cell 0 会打印真实路径，以 `ls` 为准）。
+
+#### Cell 0 — 探路（必跑）
+
+```python
+from pathlib import Path
+
+for p in sorted(Path("/kaggle/input").rglob("*")):
+    if p.is_dir() and p.name in ("ivp-code", "station-a-ad", "ok_bank"):
+        print(p)
+
+ok_dirs = list(Path("/kaggle/input").rglob("ok_bank"))
+assert ok_dirs, "未找到 ok_bank — 检查 Add Data、ad_kaggle.zip"
+AD_SRC = ok_dirs[0].parent
+print("AD_SRC:", AD_SRC)
+print("  ok_bank:", len(list((AD_SRC / "ok_bank").glob("*.jpg"))))
+print("  pseudo:", len(list((AD_SRC / "pseudo_defect").glob("*.jpg"))))
+
+code_dirs = list(Path("/kaggle/input").rglob("ivp-code"))
+assert code_dirs, "未找到 ivp-code"
+CODE_SRC = code_dirs[0]
+print("CODE_SRC:", CODE_SRC)
+print("  train_ad.py:", (CODE_SRC / "station_a_defect/scripts/train_ad.py").exists())
+```
+
+#### Cell 1 — 拷代码/数据 + 安装 anomalib
+
+```python
+import os, shutil, subprocess, sys
+from pathlib import Path
+
+CODE_SRC = next(Path("/kaggle/input").rglob("ivp-code"))
+AD_SRC = next(Path("/kaggle/input").rglob("ok_bank")).parent
+
+WORK = Path("/kaggle/working/ivp")
+if WORK.exists():
+    shutil.rmtree(WORK)
+shutil.copytree(CODE_SRC, WORK)
+
+ad_dst = WORK / "data/processed/ad"
+ad_dst.mkdir(parents=True, exist_ok=True)
+for sub in ("ok_bank", "pseudo_defect"):
+    src = AD_SRC / sub
+    dst = ad_dst / sub
+    if dst.exists():
+        shutil.rmtree(dst)
+    if src.exists():
+        shutil.copytree(src, dst)
+
+os.chdir(WORK)
+# pip 可能报 dask-cuda/cuml 冲突 — 警告可忽略（见 §8）
+subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "anomalib>=2.0.0,<3.0"])
+print("WORK:", WORK)
+print("ok:", len(list((ad_dst / "ok_bank").glob("*.jpg"))))
+print("pseudo:", len(list((ad_dst / "pseudo_defect").glob("*.jpg"))))
+```
+
+#### Cell 2 — 训练 + 验收（一键）
+
+```python
+import json, os, subprocess, sys
+from pathlib import Path
+
+WORK = Path("/kaggle/working/ivp")
+os.chdir(WORK)
+os.environ["TRUST_REMOTE_CODE"] = "1"
+
+rc = subprocess.call([
+    sys.executable, "station_a_defect/scripts/train_ad.py",
+    "--device", "0",
+])
+print("train_ad exit code:", rc)
+
+m = json.loads(Path("results/station_a/ad_train_metrics.json").read_text())
+print("ok_mean:", m["ok_score_mean"], "pseudo_mean:", m["pseudo_score_mean"])
+print("threshold_p:", m["calibration"]["percentile"], "method:", m["calibration"]["method"])
+print("ok_exceed:", m["ok_exceed_rate"], "pseudo_fp:", m["pseudo_false_positive_rate"], "passed:", m["passed"])
+print("model.pt:", Path("checkpoints/station_a/patchcore/model.pt").exists())
+assert rc == 0 or m.get("passed"), "训练或验收失败 — 见 journal L2"
+```
+
+> 若训练已成功、仅验收曾失败：更新 `ivp_code.zip` 后重跑 Cell 1–2，或只跑  
+> `!python station_a_defect/scripts/train_ad.py --eval-only --device 0`
+
+#### Cell 3 — ad_roi 烟测（可选）
+
+```python
+from pathlib import Path
+from ivp.cave.ad_roi import PatchCoreRoiScorer
+
+s = PatchCoreRoiScorer()
+ok = s.score_image_path(Path("data/processed/ad/ok_bank/ok_00001.jpg"))
+pseudo = s.score_image_path(Path("data/processed/ad/pseudo_defect/pseudo_dust_001.jpg"))
+print("ok:", ok)
+print("pseudo:", pseudo)
+# 期望：ok ad_raw < pseudo ad_raw（不一定同时 passed<5%）
+```
+
+#### Cell 4 — 打 zip（必跑，便于下载）
+
+```python
+import shutil
+from pathlib import Path
+
+out = Path("/kaggle/working/station_a_ad_output")
+if out.exists():
+    shutil.rmtree(out)
+out.mkdir(parents=True)
+
+root = Path("/kaggle/working/ivp")
+for rel in [
+    "checkpoints/station_a/patchcore/model.pt",
+    "checkpoints/station_a/patchcore/last.ckpt",
+    "results/station_a/ad_train_metrics.json",
+]:
+    src = root / rel
+    if src.exists():
+        dst = out / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        print("packed:", rel, src.stat().st_size // 1024, "KB")
+
+zip_path = shutil.make_archive("/kaggle/working/station_a_ad_output", "zip", out)
+zp = Path(zip_path)
+print("ZIP:", zp, zp.stat().st_size // 1024, "KB")
+print(">>> Save Version 后，在该 Version 的 Output 标签下载 station_a_ad_output.zip")
+```
+
+#### Cell 5 — 合并版（Session 中断后一键重跑训练+打包）
+
+```python
+import json, os, shutil, subprocess, sys
+from pathlib import Path
+
+CODE_SRC = next(Path("/kaggle/input").rglob("ivp-code"))
+AD_SRC = next(Path("/kaggle/input").rglob("ok_bank")).parent
+WORK = Path("/kaggle/working/ivp")
+
+if not (WORK / "station_a_defect/scripts/train_ad.py").exists():
+    if WORK.exists():
+        shutil.rmtree(WORK)
+    shutil.copytree(CODE_SRC, WORK)
+    ad_dst = WORK / "data/processed/ad"
+    ad_dst.mkdir(parents=True, exist_ok=True)
+    for sub in ("ok_bank", "pseudo_defect"):
+        src, dst = AD_SRC / sub, ad_dst / sub
+        if dst.exists():
+            shutil.rmtree(dst)
+        if src.exists():
+            shutil.copytree(src, dst)
+
+os.chdir(WORK)
+os.environ["TRUST_REMOTE_CODE"] = "1"
+subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "anomalib>=2.0.0,<3.0"])
+rc = subprocess.call([sys.executable, "station_a_defect/scripts/train_ad.py", "--device", "0"])
+m = json.loads(Path("results/station_a/ad_train_metrics.json").read_text())
+print("exit:", rc, "pseudo_fp:", m["pseudo_false_positive_rate"], "passed:", m["passed"])
+
+out = Path("/kaggle/working/station_a_ad_output")
+if out.exists():
+    shutil.rmtree(out)
+out.mkdir(parents=True)
+for rel in ["checkpoints/station_a/patchcore/model.pt", "results/station_a/ad_train_metrics.json"]:
+    src = WORK / rel
+    if src.exists():
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, out / rel)
+shutil.make_archive("/kaggle/working/station_a_ad_output", "zip", out)
+print("Download: /kaggle/working/station_a_ad_output.zip")
+```
+
+### 11.3 L2 检查清单
+
+- [ ] 本机 `pack --target code` + `pack --target ad` 成功
+- [ ] Kaggle Dataset `ivp-code`（含最新 `ad_roi`）、`station-a-ad` 已 Add Data
+- [ ] Cell 2：`train_ad exit code: 0`；`model.pt: True`
+- [ ] `pseudo_false_positive_rate` < 0.05（或记录数值进 L3）
+- [ ] 已 **Save Version** 并下载 `station_a_ad_output.zip`
+
+### 11.4 本机验收（拉回 zip 后）
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+
+pip install "anomalib>=2.0.0,<3.0"
+
+# 解压 station_a_ad_output.zip 到临时目录后：
+Copy-Item -Force $env:TEMP\station_a_ad_output\checkpoints\station_a\patchcore\model.pt checkpoints\station_a\patchcore\
+Copy-Item -Force $env:TEMP\station_a_ad_output\results\station_a\ad_train_metrics.json results\station_a\
+
+# 复验（不必重训）
+python station_a_defect\scripts\train_ad.py --eval-only --device 0
+
+$m = Get-Content results\station_a\ad_train_metrics.json | ConvertFrom-Json
+$m.pseudo_false_positive_rate
+$m.passed
+```
+
+**L2 验收**：`model.pt` 存在；`pseudo_false_positive_rate` < 0.05（目标）；`passed: true`。
+
+### 11.5 踩坑摘要
+
+| 现象 | 处理 |
+|------|------|
+| `Compress-Archive` 上传失败 | 只用 `pack_kaggle_upload.py` |
+| pip dask-cuda/cuml 警告 | 可忽略 |
+| `Folder image_size` | 更新 `ivp_code.zip` |
+| `Unknown device '0'` | 更新 `ad_roi.py`；`--eval-only` |
+| `pseudo_fp_rate` ≈ 0.68 | RGB 推理 + 阈值网格；见 journal |
+| Output 打不开 | Cell 4 打 zip + Save Version → Output 下载 |
+
+全文：[`2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)
+
+---
+
+## 12. L1.4 回本机验收（fine-tune 后）
 
 解压 `station_a_finetune_output.zip` 后：
 
@@ -533,7 +793,9 @@ python station_a_defect\scripts\analyze_hard_cases.py --top-k 20 --no-dedupe
 
 ---
 
-## 12. 相关文档
+## 13. 相关文档
 
+- L2 踩坑 journal：[`2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)
+- V2-Lite L2 路线图：[`PLATFORM_V2_LITE_ROADMAP.md`](../planning/PLATFORM_V2_LITE_ROADMAP.md) §L2
 - AutoDL 主路径（付费、更快）：[`STATION_A_NEU_DET_CLOUD.md`](STATION_A_NEU_DET_CLOUD.md)
 - Roboflow（仅当数据不在本机时）：[`STATION_A_NEU_DET_ROBOFLOW.md`](STATION_A_NEU_DET_ROBOFLOW.md) §7B

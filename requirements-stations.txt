@@ -1,5 +1,6 @@
-# Station A — YOLO
+# Station A — YOLO + L2 PatchCore AD
 ultralytics>=8.2.0
+anomalib>=2.0.0,<3.0
 
 # Station D — OCR（2.x 稳定；3.x + Paddle 3 在 Windows oneDNN 下有已知崩溃）
 paddlepaddle>=2.6.0,<3.0; platform_system=="Windows"

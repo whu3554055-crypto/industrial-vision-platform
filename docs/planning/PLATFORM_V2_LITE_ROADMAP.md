@@ -201,6 +201,8 @@ flowchart TD
 
 **验收**：在 L1 权重上 FP 再 ↓≥15%；伪缺陷误报 <5%。
 
+**Kaggle / 本机操作**：[`docs/training/STATION_A_NEU_DET_KAGGLE.md`](../training/STATION_A_NEU_DET_KAGGLE.md) **§11**；踩坑 [`docs/journal/2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)。
+
 ---
 
 ### L3 — 融合与 Policy（第 5 周）
