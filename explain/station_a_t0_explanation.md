@@ -114,7 +114,9 @@ COMPARE: baseline FN=177 FP=187 | per_class FN=186 FP=174 | delta FN+9 FP-13 (FP
 | **产线 A** | 表面缺陷检测岗，YOLO + 后处理判 OK/NG |
 | **T0** | 去重 + 按类设门槛，不重训就调报警规则 |
 | **T0 预期** | 少误报、漏检不能恶化太多；理想是 FP 大降 |
-| **本次结果** | 误报 187→174 ✅ 有改善；漏检 177→186 ✅ 在上限内；**FP↓40% 未达成** → 下一步 T1 训练 |
+| **本次结果** | 误报 187→174 ✅ 有改善；漏检 177→186 ✅ 在上限内；**FP↓40% 未达成** → 下一步 **T1 训练**（见 [`station_a_t1_explanation.md`](station_a_t1_explanation.md)） |
+
+T1 已于 2026-06-08 本机完成；**产线仍用 Phase1 best.pt + T0**，T1 权重未采纳。
 
 ---
 
@@ -138,6 +140,9 @@ COMPARE: baseline FN=177 FP=187 | per_class FN=186 FP=174 | delta FN+9 FP-13 (FP
 | `results/station_a/per_class_conf.json` | val 标定明细（备份） |
 | `ivp/cave/postprocess.py` | 去重 / 按类过滤公共逻辑 |
 | `ivp/inference_backend.py` | 队列与推理服务后端 |
+| `explain/station_a_t1_explanation.md` | T1 验收与后续步骤 |
+| `explain/yolo_training_losses.md` | box/cls/dfl 损失 |
+| `explain/detector_family_yolo_rtmdet_dino.md` | YOLO vs RTMDet vs DINO |
 
 ---
 
