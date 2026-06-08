@@ -27,6 +27,11 @@ training:
     learning_rate: 0.0003
     patience: 10
     name: neu_det_finetune_v2
+    # 本机 T1（RTX 3060 Laptop 6GB）：run_t1_local.py 按显存自动 batch，此为上限
+    batch_size: 4
+    amp: true
+    workers: 0
+    cache: false
     # 与全量训练区分：减弱增强、冻结 backbone，防止「乱报框」
     mosaic: 0.0
     mixup: 0.0

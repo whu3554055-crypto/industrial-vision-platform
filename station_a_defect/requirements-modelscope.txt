@@ -1,0 +1,7 @@
+# 魔搭 T1 专用（勿与 DSW 预装混用；由 bootstrap 装进 .venv-ms）
+# opencv 4.13+ 强依赖 numpy>=2，与 ultralytics 8.3 + numpy 1.26 冲突 → 钉 4.10
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+PyYAML>=6.0.1
+ultralytics-thop>=2.0.0
+ultralytics==8.3.79

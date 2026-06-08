@@ -4,7 +4,7 @@
 干什么：
   自动备份 Phase 1 best.pt → 跑 8n --finetune → 存 ab/ → 恢复备份
   → 跑 11n（--weights yolo11n.pt，勿用 8n 权重）→ 存 ab/ → 再恢复备份
-  可选打 modelscope_t1_output.zip 供魔搭/AutoDL 下载回本机。
+  可选打 t1_output.zip；本机默认见 docs/training/STATION_A_T1_LOCAL.md
 
 通俗类比：
   两位选手（8n 老将加训、11n 新人同规加训）各跑一轮，成绩单放进 ab/ 文件夹，
@@ -19,9 +19,9 @@
 产出：
   checkpoints/station_a/ab/best_8n_finetune_v2.pt
   checkpoints/station_a/ab/best_11n_finetune_v2.pt
-  modelscope_t1_output.zip（--pack）
+  modelscope_t1_output.zip（--pack，魔搭回传用）
 
-文档：docs/training/STATION_A_T1_MODELSCOPE.md
+文档：docs/training/STATION_A_T1_LOCAL.md（本机）· STATION_A_T1_MODELSCOPE.md（备选）
 """
 
 from __future__ import annotations
@@ -53,6 +53,28 @@ OUT_8N = AB_DIR / "best_8n_finetune_v2.pt"
 OUT_11N = AB_DIR / "best_11n_finetune_v2.pt"
 MANIFEST = AB_DIR / "t1_finetune_ab_manifest.json"
 PACK_ZIP = ROOT / "modelscope_t1_output.zip"
+YOLO11N_CACHED = ROOT / "checkpoints" / "station_a" / "cache" / "yolo11n.pt"
+# 残缺下载（<4MB）会导致 torch.load OSError；AMP 检查用的 yolo26n 同理
+_MIN_PT_BYTES = 4_000_000
+
+
+def _scrub_corrupt_weight_stubs() -> None:
+    for name in ("yolo26n.pt", "yolo11n.pt", "yolov8n.pt"):
+        p = ROOT / name
+        if p.exists() and p.stat().st_size < _MIN_PT_BYTES:
+            logger.warning("Remove corrupt partial weight %s (%d bytes)", p, p.stat().st_size)
+            p.unlink()
+
+
+def _resolve_11n_weights() -> str:
+    if YOLO11N_CACHED.exists() and YOLO11N_CACHED.stat().st_size >= _MIN_PT_BYTES:
+        logger.info("11n weights from bundled cache: %s", YOLO11N_CACHED)
+        return str(YOLO11N_CACHED)
+    logger.warning(
+        "No bundled yolo11n in %s — will use yolo11n.pt (Ultralytics may download from GitHub)",
+        YOLO11N_CACHED,
+    )
+    return "yolo11n.pt"
 
 
 def _run_train(extra_args: list[str]) -> int:
@@ -132,6 +154,8 @@ def main() -> int:
     finetune_cfg = cfg.get("training", {}).get("finetune", {})
     run_8n_name = finetune_cfg.get("name", "neu_det_finetune_v2")
 
+    _scrub_corrupt_weight_stubs()
+
     sync_py = ROOT / "station_a_defect" / "scripts" / "sync_data_yaml_path.py"
     logger.info("Syncing data.yaml path for current environment...")
     if subprocess.call([sys.executable, str(sync_py)], cwd=str(ROOT)) != 0:
@@ -156,7 +180,7 @@ def main() -> int:
 
     manifest: dict = {
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "platform_hint": "modelscope / autodl / local",
+        "platform_hint": "local / modelscope / autodl",
         "runs": {},
     }
 
@@ -173,8 +197,9 @@ def main() -> int:
 
         if not args.skip_11n:
             _backup_prod_best()
+            weights_11n = _resolve_11n_weights()
             rc = _run_train(
-                ["--weights", "yolo11n.pt", "--name", RUN_11N_NAME, *epochs_args, *batch_args]
+                ["--weights", weights_11n, "--name", RUN_11N_NAME, *epochs_args, *batch_args]
             )
             if rc != 0:
                 logger.error("11n run failed (exit %d)", rc)

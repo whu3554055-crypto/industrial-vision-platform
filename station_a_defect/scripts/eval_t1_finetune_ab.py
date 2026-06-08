@@ -14,7 +14,7 @@
   3. 读 compare JSON 打印 acceptance
 
 产出：results/station_a/hard_cases_8n_finetune_compare.json 等
-文档：docs/training/STATION_A_T1_MODELSCOPE.md §4
+文档：docs/training/STATION_A_T1_LOCAL.md
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def main() -> int:
     rc = 0
     for tag, weights, output_name in RUNS:
         if not weights.exists():
-            logger.error("Missing %s — download modelscope_t1_output.zip or run training first", weights)
+            logger.error("Missing %s — run run_t1_local.py first or eval with --zip", weights)
             rc = 1
             continue
         if _run_compare(weights, output_name, args.top_k) != 0:

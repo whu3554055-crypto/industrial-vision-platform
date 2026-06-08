@@ -121,6 +121,9 @@ def main() -> int:
         cos_lr = finetune_cfg.get("cos_lr", train_cfg.get("cos_lr", True))
         freeze = finetune_cfg.get("freeze")
         close_mosaic = finetune_cfg.get("close_mosaic")
+        amp = finetune_cfg.get("amp", False)
+        workers = finetune_cfg.get("workers", train_cfg.get("workers", 4))
+        cache = finetune_cfg.get("cache", False)
     else:
         epochs = args.epochs or train_cfg["epochs"]
         lr0 = train_cfg["learning_rate"]
@@ -131,8 +134,14 @@ def main() -> int:
         cos_lr = train_cfg.get("cos_lr", True)
         freeze = None
         close_mosaic = None
+        amp = train_cfg.get("amp", True)
+        workers = train_cfg.get("workers", 4)
+        cache = train_cfg.get("cache", False)
 
-    batch = args.batch_size or train_cfg["batch_size"]
+    if use_finetune:
+        batch = args.batch_size or finetune_cfg.get("batch_size") or train_cfg["batch_size"]
+    else:
+        batch = args.batch_size or train_cfg["batch_size"]
     device = args.device or str(train_cfg.get("device", 0))
 
     if args.ddp:
@@ -147,12 +156,13 @@ def main() -> int:
         lr0=lr0,
         patience=patience,
         device=device,
-        workers=train_cfg.get("workers", 4),
+        workers=workers,
         seed=train_cfg.get("seed", 42),
         mosaic=mosaic,
         mixup=mixup,
         cos_lr=cos_lr,
-        amp=train_cfg.get("amp", True),
+        amp=amp,
+        cache=cache,
         project=str(ROOT / train_cfg.get("project", "results/station_a")),
         name=run_name,
         exist_ok=True,
@@ -166,7 +176,7 @@ def main() -> int:
     if args.resume:
         train_kwargs["resume"] = args.resume
 
-    logger.info("Starting training: %s", train_kwargs)
+    logger.info("Starting training (amp=%s, workers=%s): %s", amp, workers, train_kwargs)
     results = model.train(**train_kwargs)
 
     metrics_payload = {
