@@ -21,6 +21,9 @@ from ivp.cave.postprocess import (
     maybe_dedupe_same_class,
     parse_per_class_conf_cfg,
     parse_postprocess_cfg,
+    postprocess_detections,
+    resolve_per_class_thresholds,
+    resolve_predict_conf,
 )
 
 __all__ = [
@@ -48,5 +51,8 @@ __all__ = [
     "parse_ad_cfg",
     "parse_per_class_conf_cfg",
     "parse_postprocess_cfg",
+    "postprocess_detections",
+    "resolve_per_class_thresholds",
+    "resolve_predict_conf",
     "verdict_from_score",
 ]

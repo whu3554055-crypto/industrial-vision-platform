@@ -43,11 +43,11 @@ if str(ROOT) not in sys.path:
 
 from ivp.cave.postprocess import (
     box_iou,
-    filter_by_per_class_conf,
-    load_per_class_thresholds,
-    maybe_dedupe_same_class,
     parse_per_class_conf_cfg,
     parse_postprocess_cfg,
+    postprocess_detections,
+    resolve_per_class_thresholds,
+    resolve_predict_conf,
 )
 from ivp.config_loader import env_override_data_root, load_yaml
 from ivp.logging_utils import setup_logger
@@ -122,41 +122,6 @@ def pick_best_thresholds(sweep_path: Path, fallback_conf: float, fallback_iou: f
     return float(best["conf"]), float(best["iou"])
 
 
-def resolve_per_class_thresholds(
-    class_names: list[str],
-    ev: dict[str, Any],
-    global_conf: float,
-) -> tuple[dict[int, float] | None, str | None]:
-    """per-class 阈值：config（enabled+thresholds）优先，其次 per_class_conf.json。"""
-    pcc = parse_per_class_conf_cfg(ev)
-
-    if pcc["enabled"] and pcc["thresholds"]:
-        by_id = load_per_class_thresholds(
-            class_names, eval_cfg=ev, default_conf=global_conf
-        )
-        if by_id:
-            return by_id, "config.yaml"
-
-    try:
-        metrics = load_metrics("station_a", "per_class_conf")
-        by_id = load_per_class_thresholds(
-            class_names, metrics=metrics, default_conf=global_conf
-        )
-        if by_id:
-            return by_id, "per_class_conf.json"
-    except FileNotFoundError:
-        pass
-
-    if pcc["thresholds"]:
-        by_id = load_per_class_thresholds(
-            class_names, eval_cfg=ev, default_conf=global_conf
-        )
-        if by_id:
-            return by_id, "config.yaml (thresholds only)"
-
-    return None, None
-
-
 def resolve_output_stem(
     *,
     use_per_class_conf: bool,
@@ -218,7 +183,6 @@ def run_analysis(
     mode_label: str,
 ) -> tuple[dict[str, Any], Path, int]:
     """跑一轮难例分析，写入 results/station_a/{output_stem}.json。"""
-    pcc_cfg = parse_per_class_conf_cfg(ev)
     per_class_thresholds: dict[int, float] | None = None
     threshold_source: str | None = None
     predict_conf = conf
@@ -232,7 +196,7 @@ def run_analysis(
                 "No per-class thresholds: set evaluation.per_class_conf in config "
                 "or run eval_per_class_conf.py"
             )
-        predict_conf = pcc_cfg["min_conf"]
+        predict_conf = resolve_predict_conf(ev, conf, per_class_thresholds)
 
     if per_class_thresholds:
         thresh_str = ", ".join(
@@ -286,14 +250,15 @@ def run_analysis(
 
         raw_pred_count = len(preds)
         total_pred_raw += raw_pred_count
-        preds, removed = maybe_dedupe_same_class(
-            preds, enabled=dedupe_enabled, dedupe_iou=dedupe_iou
+        preds, removed = postprocess_detections(
+            preds,
+            dedupe_enabled=dedupe_enabled,
+            dedupe_iou=dedupe_iou,
+            per_class_thresholds=per_class_thresholds,
+            default_conf=conf,
+            box_key="box",
         )
         total_dedupe_removed += removed
-        if per_class_thresholds:
-            preds = filter_by_per_class_conf(
-                preds, per_class_thresholds, default_conf=conf
-            )
 
         _, _, fn_gt, fp_pred = match_boxes(gts, preds, match_iou)
         fn_count, fp_count = len(fn_gt), len(fp_pred)

@@ -3,7 +3,7 @@
 
 干什么：
   为 orchestrator 提供各工位的「单步跑法」——读图/权重/标定，返回统一 StationOutput；
-  工位 A 在 YOLO 推理后接入 ivp.cave.postprocess 同类 IoU 去重（L1.1）。
+  工位 A 在 YOLO 推理后接入 ivp.cave.postprocess 同类 IoU 去重（L1.1）与 T0-2 按类 conf。
 
 通俗类比：
   像汽车总装线上的五个质检岗位——
@@ -60,20 +60,24 @@ def run_station_a(
     conf: float,
     iou: float,
     *,
+    predict_conf: float | None = None,
     dedupe_enabled: bool = True,
     dedupe_iou: float = 0.4,
+    per_class_thresholds: dict[int, float] | None = None,
+    threshold_source: str | None = None,
 ) -> StationOutput:
     from ultralytics import YOLO
 
-    from ivp.cave.postprocess import maybe_dedupe_same_class
+    from ivp.cave.postprocess import postprocess_detections
 
     if not image.exists():
         return StationOutput("station_a_defect", False, "SKIP", f"image missing: {image}")
     if not weights.exists():
         return StationOutput("station_a_defect", False, "SKIP", f"weights missing: {weights}")
 
+    yolo_conf = predict_conf if predict_conf is not None else conf
     model = YOLO(str(weights))
-    result = model.predict(source=str(image), conf=conf, iou=iou, verbose=False)[0]
+    result = model.predict(source=str(image), conf=yolo_conf, iou=iou, verbose=False)[0]
     raw: list[dict] = []
     if result.boxes is not None:
         names = result.names
@@ -87,23 +91,32 @@ def run_station_a(
                     "xyxy": [round(float(v), 2) for v in box.xyxy[0].tolist()],
                 }
             )
-    kept, removed = maybe_dedupe_same_class(
-        raw, enabled=dedupe_enabled, dedupe_iou=dedupe_iou
+    kept, removed = postprocess_detections(
+        raw,
+        dedupe_enabled=dedupe_enabled,
+        dedupe_iou=dedupe_iou,
+        per_class_thresholds=per_class_thresholds,
+        default_conf=conf,
     )
     defects = [{"class": d["class"], "conf": d["conf"]} for d in kept]
     verdict = "NG" if defects else "OK"
+    details: dict[str, Any] = {
+        "image": str(image),
+        "defects": defects,
+        "conf": conf,
+        "predict_conf": yolo_conf,
+        "iou": iou,
+        "dedupe_removed": removed,
+    }
+    if per_class_thresholds:
+        details["per_class_conf"] = True
+        details["threshold_source"] = threshold_source
     return StationOutput(
         "station_a_defect",
         True,
         verdict,
         f"{len(defects)} defect(s) detected",
-        {
-            "image": str(image),
-            "defects": defects,
-            "conf": conf,
-            "iou": iou,
-            "dedupe_removed": removed,
-        },
+        details,
     )
 
 
@@ -215,13 +228,9 @@ def run_station_e(depth_path: Path) -> StationOutput:
 
 
 def run_production_line(line_cfg: dict) -> dict[str, Any]:
-    a_cfg = env_override_data_root(load_yaml(ROOT / "station_a_defect" / "config.yaml"))
-    ev = a_cfg["evaluation"]
-    conf = float(ev["conf_threshold"])
-    iou = float(ev["iou_threshold"])
-    from ivp.cave.postprocess import parse_postprocess_cfg
+    from ivp.inference_backend import resolve_station_a_inference
 
-    dedupe_enabled, dedupe_iou = parse_postprocess_cfg(ev)
+    infer = resolve_station_a_inference()
 
     part_id = line_cfg.get("part_id", "UNKNOWN")
     stations_cfg = line_cfg.get("stations", {})
@@ -229,10 +238,13 @@ def run_production_line(line_cfg: dict) -> dict[str, Any]:
         ("station_a_defect", lambda s: run_station_a(
             ROOT / s["image"],
             ROOT / s["weights"],
-            conf,
-            iou,
-            dedupe_enabled=dedupe_enabled,
-            dedupe_iou=dedupe_iou,
+            infer["conf"],
+            infer["iou"],
+            predict_conf=infer["predict_conf"],
+            dedupe_enabled=infer["dedupe_enabled"],
+            dedupe_iou=infer["dedupe_iou"],
+            per_class_thresholds=infer["per_class_thresholds"],
+            threshold_source=infer["threshold_source"],
         )),
         ("station_b_measure", lambda s: run_station_b(ROOT / s["image"], ROOT / s["calib"])),
         ("station_c_locate", lambda s: run_station_c(ROOT / s["scene"], ROOT / s["template"])),

@@ -181,3 +181,74 @@ def filter_by_per_class_conf(
         if float(det["conf"]) >= thresh:
             kept.append(det)
     return kept
+
+
+def resolve_per_class_thresholds(
+    class_names: list[str],
+    ev: dict[str, Any],
+    global_conf: float,
+) -> tuple[dict[int, float] | None, str | None]:
+    """产线/标定共用：config（enabled+thresholds）优先，其次 per_class_conf.json。"""
+    pcc = parse_per_class_conf_cfg(ev)
+
+    if pcc["enabled"] and pcc["thresholds"]:
+        by_id = load_per_class_thresholds(
+            class_names, eval_cfg=ev, default_conf=global_conf
+        )
+        if by_id:
+            return by_id, "config.yaml"
+
+    try:
+        from ivp.metrics_io import load_metrics
+
+        metrics = load_metrics("station_a", "per_class_conf")
+        by_id = load_per_class_thresholds(
+            class_names, metrics=metrics, default_conf=global_conf
+        )
+        if by_id:
+            return by_id, "per_class_conf.json"
+    except FileNotFoundError:
+        pass
+
+    if pcc["thresholds"]:
+        by_id = load_per_class_thresholds(
+            class_names, eval_cfg=ev, default_conf=global_conf
+        )
+        if by_id:
+            return by_id, "config.yaml (thresholds only)"
+
+    return None, None
+
+
+def resolve_predict_conf(
+    ev: dict[str, Any],
+    global_conf: float,
+    per_class_thresholds: dict[int, float] | None,
+) -> float:
+    """有 per-class 阈值时用 min_conf 做 YOLO predict 下限，否则用全局 conf。"""
+    if per_class_thresholds:
+        return float(parse_per_class_conf_cfg(ev)["min_conf"])
+    return global_conf
+
+
+def postprocess_detections(
+    detections: list[dict],
+    *,
+    dedupe_enabled: bool,
+    dedupe_iou: float,
+    per_class_thresholds: dict[int, float] | None = None,
+    default_conf: float | None = None,
+    box_key: str | None = None,
+) -> tuple[list[dict], int]:
+    """L1.1 去重 → T0-2 按类 conf 过滤（与 analyze_hard_cases 顺序一致）。"""
+    kept, removed = maybe_dedupe_same_class(
+        detections,
+        enabled=dedupe_enabled,
+        dedupe_iou=dedupe_iou,
+        box_key=box_key,
+    )
+    if per_class_thresholds:
+        kept = filter_by_per_class_conf(
+            kept, per_class_thresholds, default_conf=default_conf
+        )
+    return kept, removed
