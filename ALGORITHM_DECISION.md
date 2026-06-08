@@ -144,7 +144,17 @@ Halcon/VisionPro：**用 OpenCV 实现同等流程**，文档中维护「算子�
 | T3 决策 | Policy | YAML Preset + `fusion_trace` JSON | — |
 | 训练迭代 | fine-tune | 50ep from `best.pt` | 100ep 从零（不必要） |
 
-**2026-06-07 NEU 实测**：v1/v2 fine-tune 均未改善 test FP（相对 Phase1+去重）；产线保持 Phase1 权重。**yolo11n A/B 暂停**；压 FP 改走 PatchCore AD。见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。
+**2026-06-07 NEU 实测**：v1/v2 fine-tune 均未改善 test FP（相对 Phase1+去重）；产线保持 Phase1 权重。**yolo11n A/B 暂停**。见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。
+
+**2026-06-09 NEU 实测（L2+L3 收口）**：PatchCore 本机训练/导出/ROI 打分 **跑通**；L3 `eval_fusion` 在 **FN≤基线+15** 约束下 test **FP 187→184（−3）**，`ad_score` 在 YOLO 检测 ROI **饱和**，ROI AD **无法**区分 TP 与 FP（主 FP 为重复框/类间混淆，框仍在缺陷纹理上）。**压 FP↓40% 的主杠杆改回 T0**（per-class conf + 去重调参），L3 定位为 **产线 Preset/架构（L5）+ 实拍扰动滤伪（B 工位）**，不再单靠 L3 闸机冲刺 NEU 数字。见 [`docs/journal/2026-06-09-station-a-l3-fusion-pitfalls.md`](docs/journal/2026-06-09-station-a-l3-fusion-pitfalls.md)。
+
+| 优先级 | 手段 | NEU 对症 | 状态 |
+|--------|------|----------|------|
+| **P0** | T0 同类 IoU 去重 + `dedupe_iou` 扫描 | 重复框 FP | L1.1 已接入，待扫参 |
+| **P0** | T0 **per-class conf**（val 标定，test 验收） | 类间混淆、低 conf 过杀 | **下一步** |
+| P1 | L3 `hybrid_gate` 保守 Preset + `fusion_trace` | 架构/L5；实拍粉尘反光 | 脚本已入库 |
+| 暂停 | 单靠 L3 全局 `t_ok` 压 FP | NEU 上伤 FN 或几乎无效 | 已验证 |
+| 暂停 | pseudo/GAN、yolo11n A/B | 不对症或成本高 | — |
 
 - Ultralytics 同 API；`config.yaml` → `architecture: yolo11n` 即可 A/B。
 - **不与去重/AD 替代**：11n 在 L1 与 8n fine-tune **同批对照**（fine-tune 已两次无效，11n **暂停**）；采纳需 FP/FN 不劣且 ONNX ms ≤ 基线×1.2。

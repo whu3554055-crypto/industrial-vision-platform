@@ -21,6 +21,25 @@ L2 **不直接**改 test FP/FN；PatchCore 在 L3 融合后才会滤 YOLO 过杀
 
 ---
 
+## 踩坑 0b：Windows GBK 控制台 Rich 进度条崩溃
+
+| 现象 | 训练已 `max_epochs=1 reached`，随后 `UnicodeEncodeError: 'gbk' codec can't encode '\u2022'` |
+|------|-------------------------------------------------------------------------------------------|
+| 根因 | Lightning RichProgressBar 在中文 Windows 默认 GBK 下 teardown 失败 |
+| 处理 | `Engine(..., enable_progress_bar=False)` + `PYTHONUTF8`（已入库） |
+
+---
+
+## 踩坑 0：本机 timm 1.x 仍访问 HuggingFace（弱网致命）
+
+| 现象 | `ensure_backbone_ready` 已命中 cache，但 `Patchcore(pre_trained=True)` 仍重试 `huggingface.co` 后崩溃 |
+|------|------------------------------------------------------------------------------------------------------|
+| 根因 | timm 1.0 对 `wide_resnet50_2` 默认走 HF Hub，与旧版 `.pth` 缓存并存 |
+| 处理 | `pre_trained=False` + `load_patchcore_backbone_weights()` 从本地 `.pth` 灌权重（已入库） |
+| 前置 | `download_ad_backbone.py` 或手动 .pth → `verify_ad_ready.py` → `train_ad.py --offline` |
+
+---
+
 ## 踩坑 1：Windows `Compress-Archive` 上传被拒
 
 | 现象 | Kaggle 上传 zip 报 `forbidden character \`` |
@@ -97,9 +116,33 @@ python station_a_defect\scripts\train_ad.py --eval-only --device 0
 
 ---
 
+## 本机一次性流程（网络不稳时首选）
+
+> 完整命令：[`docs/training/STATION_A_L2_LOCAL.md`](../training/STATION_A_L2_LOCAL.md)
+
+```powershell
+cd D:\repo\industrial-vision-platform
+.\.venv\Scripts\Activate.ps1
+pip install "anomalib>=2.0.0,<3.0"
+python station_a_defect\scripts\verify_ad_ready.py
+python station_a_defect\scripts\train_ad.py --device 0
+```
+
+- `verify_ad_ready.py`：数据 + anomalib + backbone 预检  
+- `download_ad_backbone.py`：网络可用时下载一次 .pth，之后 `--offline`  
+- config `ad.train.offline_backbone: true`：默认不访问 HuggingFace  
+
+---
+
 ## 操作检查清单
 
-**本机（打包前）**
+**本机（推荐）**
+
+- [ ] `verify_ad_ready.py` → PASSED
+- [ ] `train_ad.py --device 0` → `model.pt` + `ad_train_metrics.json`
+- [ ] （可选）`train_ad.py --eval-only` 复验
+
+**本机（打包上 Kaggle 时）**
 
 - [ ] `(Get-ChildItem data\processed\ad\ok_bank\*.jpg).Count` ≥ 200
 - [ ] `pack_kaggle_upload.py --target code` → `ivp_code.zip`

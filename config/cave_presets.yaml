@@ -1,0 +1,24 @@
+# IVP-CAVE Preset（V2-Lite L3）
+# 现场运维选 Preset，不手拧 conf；换型/光照漂移时用 eval_fusion.py 在 val 上重标定后更新此处。
+
+presets:
+  mass_complex_lite:
+    description: "V2-Lite：hybrid_gate（低 conf 或低 ad_raw 滤伪；NEU 上 AD 饱和时 conf 腿仍有效）"
+    fusion:
+      w1: 0.40
+      w2: 0.60
+    policy:
+      mode: hybrid_gate
+      # conf 腿：≤ t_ok 滤伪（勿过高，否则 FN 暴涨）；eval_fusion 在 val 上重标定
+      t_ok: 0.46
+      t_ng: 0.62
+      # ad_raw 腿（与 ad_train_metrics 同量纲，非饱和 ad_score）
+      t_ad_ok: 0.55
+      t_ad_ng: 0.72
+      min_yolo_ng: 0.25
+    yolo:
+      conf: 0.25
+      iou_nms: 0.45
+    postprocess:
+      dedupe_enabled: true
+      dedupe_iou: 0.4

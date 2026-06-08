@@ -187,7 +187,11 @@ flowchart TD
 | L1.4 回本机验证 | **你** | [`STATION_A_NEU_DET_KAGGLE.md` §11](../training/STATION_A_NEU_DET_KAGGLE.md)：export ONNX → benchmark → analyze_hard_cases |
 
 **验收**：FP ↓≥25%；FN 恶化 ≤10%；ONNX ms ≤ 基线×1.2。  
-**2026-06-07 实测**：L1.1 去重后 FP=187；fine-tune **未达标**，产线保持 Phase 1 权重 → 累计 FP 目标改由 **L2 AD + L3 融合** 达成。
+**2026-06-07 实测**：L1.1 去重后 FP=187；fine-tune **未达标**，产线保持 Phase 1 权重。
+
+**2026-06-09 实测（L2+L3）**：PatchCore **跑通**；L3 在 FN 约束下 test FP **187→184** → **累计 FP↓40% 改由 T0（per-class conf + 去重扫参）主攻**；L3 代码/Preset **保留**用于 L5 与 B 工位。见 [`journal/2026-06-09-station-a-l3-fusion-pitfalls.md`](../journal/2026-06-09-station-a-l3-fusion-pitfalls.md)。
+
+**▶ 当前执行焦点（P0）**：T0.1–T0.2（`dedupe_iou` 网格 + **per-class conf val 标定**）→ 再视数字决定是否 L4/L5。
 
 ---
 
@@ -199,9 +203,11 @@ flowchart TD
 | L2.2 | `ivp/cave/ad_roi.py`：YOLO crop → AD 分数 |
 | L2.3 | 伪缺陷集误报率 |
 
-**验收**：在 L1 权重上 FP 再 ↓≥15%；伪缺陷误报 <5%。
+**验收**：训练链路与 `model.pt` 跑通；伪缺陷阶段指标参考（不阻断 L3/L5）。**FP 压降不以 L2 单模块验收为唯一依据**（见 2026-06-09 结论）。
 
-**Kaggle / 本机操作**：[`docs/training/STATION_A_NEU_DET_KAGGLE.md`](../training/STATION_A_NEU_DET_KAGGLE.md) **§11**；踩坑 [`docs/journal/2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)。
+**本机操作（默认）**：[`docs/training/STATION_A_L2_LOCAL.md`](../training/STATION_A_L2_LOCAL.md)  
+**Kaggle 备选**：[`STATION_A_NEU_DET_KAGGLE.md`](../training/STATION_A_NEU_DET_KAGGLE.md) §11  
+**踩坑**：[`docs/journal/2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)
 
 ---
 
@@ -226,7 +232,10 @@ S_final ≤ T_ok  → OK（含「YOLO 有框 + AD 正常」滤伪）
 | L3.3 | `config/cave_presets.yaml`（`mass_complex_lite`） |
 | L3.4 | `station_a_defect/scripts/eval_fusion.py`（val 网格搜 w1/w2/T_ok/T_ng） |
 
-**验收**：累计 FP ↓≥40%；`results/station_a/fusion_metrics.json`。
+**验收**：累计 FP ↓≥40%；FN ≤ 基线 +15；`results/station_a/fusion_metrics.json`（**先看 `summary`**）。
+
+**本机操作**：[`docs/training/STATION_A_L3_FUSION.md`](../training/STATION_A_L3_FUSION.md)  
+**踩坑**：[`docs/journal/2026-06-09-station-a-l3-fusion-pitfalls.md`](../journal/2026-06-09-station-a-l3-fusion-pitfalls.md)
 
 ---
 

@@ -21,6 +21,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 from ivp.logging_utils import setup_logger
 
@@ -96,8 +97,7 @@ def seed_timm_backbone_cache(
         return cache_path
 
     if local_path and local_path.exists():
-        ensure_dir = cache_path.parent
-        ensure_dir.mkdir(parents=True, exist_ok=True)
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(local_path, cache_path)
         if is_backbone_cached(backbone):
             _enable_offline_timm()
@@ -107,20 +107,37 @@ def seed_timm_backbone_cache(
 
     if try_download:
         url = BACKBONE_URLS.get(backbone)
+        if url and local_path:
+            try:
+                import urllib.request
+
+                local_path = Path(local_path)
+                local_path.parent.mkdir(parents=True, exist_ok=True)
+                logger.info("Downloading backbone to local path: %s", local_path)
+                urllib.request.urlretrieve(url, local_path)
+                if local_path.exists() and is_backbone_cached(backbone) is False:
+                    shutil.copy2(local_path, cache_path)
+                if is_backbone_cached(backbone):
+                    _enable_offline_timm()
+                    logger.info("Backbone ready (local + timm cache)")
+                    return cache_path
+            except Exception as exc:
+                logger.warning("Download to local path failed: %s", exc)
+
         if url:
             try:
                 from timm.models._hub import download_cached_file
 
-                logger.info("Trying direct download (GitHub): %s", url)
+                logger.info("Trying timm download (GitHub): %s", url)
                 download_cached_file(url, progress=True)
                 if is_backbone_cached(backbone):
                     _enable_offline_timm()
                     logger.info("Downloaded backbone to %s", cache_path)
                     return cache_path
             except Exception as exc:
-                logger.warning("Direct download failed: %s", exc)
+                logger.warning("timm download failed: %s", exc)
 
-    default_local = weights_path or Path("checkpoints/station_a/backbones") / cache_path.name
+    default_local = local_path or Path("checkpoints/station_a/backbones") / cache_path.name
     msg = _manual_hint(backbone, default_local.resolve(), cache_path)
     logger.error(msg)
     raise SystemExit(1)
@@ -134,3 +151,24 @@ def ensure_backbone_ready(
 ) -> Path:
     """train_ad 入口：准备 backbone 并开启 offline timm。"""
     return seed_timm_backbone_cache(backbone, weights_path, try_download=try_download)
+
+
+def load_patchcore_backbone_weights(patchcore_model: Any, backbone: str) -> None:
+    """Patchcore(pre_trained=False) 后从本地 .pth 加载，避免 timm 1.x 访问 HuggingFace。"""
+    import torch
+
+    _enable_offline_timm()
+    cache_path = timm_cache_path(backbone)
+    if not cache_path.exists():
+        msg = f"Backbone weights missing: {cache_path}"
+        raise FileNotFoundError(msg)
+
+    state = torch.load(cache_path, map_location="cpu", weights_only=True)
+    if isinstance(state, dict) and "state_dict" in state:
+        state = state["state_dict"]
+
+    inner = patchcore_model.model.feature_extractor.feature_extractor
+    result = inner.load_state_dict(state, strict=False)
+    if result.missing_keys:
+        logger.debug("Backbone missing_keys (expected for layer4/fc): %s", result.missing_keys[:3])
+    logger.info("Loaded PatchCore backbone from %s", cache_path)

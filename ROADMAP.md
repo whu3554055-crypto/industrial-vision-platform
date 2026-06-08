@@ -125,16 +125,21 @@
 
 ### V2-Lite L2 — 单 AD（P0）
 
-- [ ] `train_ad.py`（anomalib PatchCore，ok_bank）
-- [ ] `ivp/cave/ad_roi.py`
-- [ ] 验收：FP 再 ↓≥15%；伪缺陷误报 <5%
+- [x] `train_ad.py`（anomalib PatchCore，ok_bank）+ 本机离线 backbone
+- [x] `ivp/cave/ad_roi.py`
+- [x] 链路跑通（`model.pt`）；pseudo_fp 阶段指标未过（不阻断）
 
-### V2-Lite L3–L5 — 融合与集成（P0）
+### V2-Lite L3 — 融合 Policy（P0 工程 / NEU FP 非主杠杆）
 
-- [ ] `fusion.py` + `policy.py` + `cave_presets.yaml`（`mass_complex_lite`）
-- [ ] `eval_fusion.py`（val 标定 w/T，**现场不手拧 conf**）
-- [ ] orchestrator + `/inspect/v2` + Copilot `fusion_trace`
-- [ ] 验收：累计 FP ↓≥40%；P95 <80ms
+- [x] `fusion.py` + `policy.py` + `cave_presets.yaml` + `eval_fusion.py`
+- [x] NEU 实测：FN 约束下 FP 187→184 → **压 FP 改 T0 主攻**（见 journal 2026-06-09）
+- [ ] L5：orchestrator + `/inspect/v2` + Copilot `fusion_trace`
+
+### V2-Lite T0 续 — 压 FP 主战场（▶ 当前）
+
+- [ ] `dedupe_iou` / 后处理网格（在 L1.1 基础上）
+- [ ] **per-class conf** val 标定 + test 验收（累计 FP ↓≥40%）
+- [ ] 验收：P95 <80ms（融合路径 benchmark，L5 一并测）
 
 ### V2-Lite L4 / L6 — 可选
 

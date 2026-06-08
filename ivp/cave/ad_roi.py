@@ -41,19 +41,23 @@ class AdCalibration:
 
     ok_p50: float
     ok_p95: float
+    ok_p99: float
     raw_threshold: float
 
     @classmethod
     def from_metrics(cls, metrics: dict[str, Any]) -> AdCalibration:
         calib = metrics.get("calibration", {})
+        ok_p95 = float(calib.get("ok_p95", 1.0))
         return cls(
             ok_p50=float(calib.get("ok_p50", 0.0)),
-            ok_p95=float(calib.get("ok_p95", 1.0)),
-            raw_threshold=float(calib.get("raw_threshold", calib.get("ok_p95", 1.0))),
+            ok_p95=ok_p95,
+            ok_p99=float(calib.get("ok_p99", ok_p95)),
+            raw_threshold=float(calib.get("raw_threshold", ok_p95)),
         )
 
     def normalize(self, raw: float) -> float:
-        span = self.ok_p95 - self.ok_p50
+        """[ok_p50, ok_p99] → [0, 1]；用 p99 作上界，避免检测 ROI 在 p95 处全部饱和为 1。"""
+        span = self.ok_p99 - self.ok_p50
         if span <= 1e-9:
             return float(np.clip(raw, 0.0, 1.0))
         return float(np.clip((raw - self.ok_p50) / span, 0.0, 1.0))
@@ -93,7 +97,7 @@ def parse_ad_cfg(cfg: dict[str, Any]) -> dict[str, Any]:
 def load_calibration(path: Path | None = None) -> AdCalibration:
     calib_path = path or DEFAULT_CALIB
     if not calib_path.exists():
-        return AdCalibration(ok_p50=0.0, ok_p95=1.0, raw_threshold=1.0)
+        return AdCalibration(ok_p50=0.0, ok_p95=1.0, ok_p99=1.0, raw_threshold=1.0)
     data = json.loads(calib_path.read_text(encoding="utf-8"))
     return AdCalibration.from_metrics(data)
 

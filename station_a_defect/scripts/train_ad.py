@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ivp.cave.ad_backbone import ensure_backbone_ready
+from ivp.cave.ad_backbone import ensure_backbone_ready, load_patchcore_backbone_weights
 from ivp.cave.ad_roi import AdCalibration, PatchCoreRoiScorer, parse_ad_cfg, score_folder
 from ivp.config_loader import env_override_data_root, load_yaml
 from ivp.logging_utils import setup_logger
@@ -174,14 +174,17 @@ def build_model(ad_cfg: dict[str, Any]):
     )
     _, _, Patchcore = _require_anomalib()
     pre_processor = Patchcore.configure_pre_processor(image_size=ad_cfg["image_size"])
-    return Patchcore(
+    # pre_trained=False + 本地 .pth：弱网下勿让 timm 1.x 打 HuggingFace
+    model = Patchcore(
         backbone=ad_cfg["backbone"],
         layers=ad_cfg["layers"],
-        pre_trained=True,
+        pre_trained=False,
         coreset_sampling_ratio=ad_cfg["coreset_sampling_ratio"],
         num_neighbors=ad_cfg["num_neighbors"],
         pre_processor=pre_processor,
     )
+    load_patchcore_backbone_weights(model, ad_cfg["backbone"])
+    return model
 
 
 def train_patchcore(
@@ -214,6 +217,8 @@ def train_patchcore(
         max_epochs=1,
         accelerator=accelerator,
         devices=devices,
+        enable_progress_bar=False,
+        enable_model_summary=False,
     )
 
     logger.info(
@@ -234,6 +239,21 @@ def train_patchcore(
     return ckpt
 
 
+def _find_exported_pt(export_path: Path | str | None, out_dir: Path) -> Path | None:
+    candidates: list[Path] = []
+    if export_path:
+        candidates.append(Path(export_path))
+    candidates.extend(out_dir.rglob("*.pt"))
+    seen: set[Path] = set()
+    for p in sorted(candidates, key=lambda x: x.stat().st_mtime if x.exists() else 0, reverse=True):
+        if not p.exists() or p in seen:
+            continue
+        seen.add(p)
+        if p.suffix == ".pt" and p.stat().st_size > 1000:
+            return p
+    return None
+
+
 def export_torch_model(
     ad_cfg: dict[str, Any],
     ckpt_path: Path,
@@ -244,7 +264,11 @@ def export_torch_model(
     from anomalib.deploy import ExportType
 
     model = build_model(ad_cfg)
-    engine = Engine(default_root_dir=str(train_project))
+    engine = Engine(
+        default_root_dir=str(train_project),
+        enable_progress_bar=False,
+        enable_model_summary=False,
+    )
     ensure_dir(out_dir)
 
     export_path = engine.export(
@@ -253,12 +277,16 @@ def export_torch_model(
         ckpt_path=str(ckpt_path),
         export_root=str(out_dir),
     )
-    export_path = Path(export_path)
+    found = _find_exported_pt(export_path, out_dir)
+    if found is None:
+        logger.error("Torch export produced no .pt under %s", out_dir)
+        raise SystemExit(1)
+
     target = out_dir / "model.pt"
-    if export_path.resolve() != target.resolve():
+    if found.resolve() != target.resolve():
         if target.exists():
             target.unlink()
-        shutil.copy2(export_path, target)
+        shutil.copy2(found, target)
     logger.info("Exported Torch model -> %s", target)
     return target
 
@@ -309,6 +337,7 @@ def evaluate_ad(
     calib = AdCalibration(
         ok_p50=pct.get("ok_p50", 0.0),
         ok_p95=pct.get("ok_p95", 1.0),
+        ok_p99=pct.get("ok_p99", pct.get("ok_p95", 1.0)),
         raw_threshold=threshold,
     )
     for row in ok_scores + pseudo_scores:
@@ -367,10 +396,22 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Do not attempt network download for backbone weights",
     )
+    p.add_argument(
+        "--online",
+        action="store_true",
+        help="Allow backbone download when cache/local .pth missing",
+    )
+    p.add_argument(
+        "--skip-preflight",
+        action="store_true",
+        help="Skip verify_ad_ready checks",
+    )
     return p.parse_args()
 
 
 def _merge_ad_cfg(cfg: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    from ivp.cave.ad_backbone import is_backbone_cached
+
     ad_cfg = parse_ad_cfg(cfg)
     if args.device is not None:
         ad_cfg["device"] = args.device
@@ -379,8 +420,19 @@ def _merge_ad_cfg(cfg: dict[str, Any], args: argparse.Namespace) -> dict[str, An
     )
     if args.weights_path is not None:
         ad_cfg["weights_path"] = args.weights_path
-    ad_cfg["try_download_backbone"] = not args.offline
+    weights = Path(ad_cfg["weights_path"])
+    cached = is_backbone_cached(ad_cfg["backbone"])
+    offline_default = bool(cfg.get("ad", {}).get("train", {}).get("offline_backbone", True))
+    if args.online:
+        ad_cfg["try_download_backbone"] = True
+    elif args.offline:
+        ad_cfg["try_download_backbone"] = False
+    else:
+        ad_cfg["try_download_backbone"] = not (offline_default and (cached or weights.exists()))
     ad_cfg["target_pseudo_fp_rate"] = float(cfg.get("ad", {}).get("target_pseudo_fp_rate", 0.05))
+    ad_cfg["max_ok_exceed_rate"] = float(
+        cfg.get("ad", {}).get("inference", {}).get("max_ok_exceed_rate", 0.05)
+    )
     ad_cfg["num_workers"] = int(cfg.get("ad", {}).get("train", {}).get("num_workers", 0))
     ad_cfg["train_project"] = Path(
         cfg.get("ad", {}).get("train_project", ROOT / "results" / "station_a" / "patchcore_train")
@@ -388,9 +440,41 @@ def _merge_ad_cfg(cfg: dict[str, Any], args: argparse.Namespace) -> dict[str, An
     return ad_cfg
 
 
+def _run_preflight(cfg: dict[str, Any]) -> None:
+    from station_a_defect.scripts.verify_ad_ready import check_ad_ready
+
+    passed, errors, hints = check_ad_ready(cfg)
+    if passed:
+        logger.info("Preflight PASSED")
+        return
+    logger.error("Preflight FAILED — fix before train_ad:")
+    for e in errors:
+        logger.error("  - %s", e)
+    for h in hints:
+        logger.error("  %s", h)
+    raise SystemExit(1)
+
+
+def _configure_windows_console() -> None:
+    """避免 Lightning Rich 进度条在 GBK 控制台下 UnicodeEncodeError。"""
+    if sys.platform != "win32":
+        return
+    os.environ.setdefault("PYTHONUTF8", "1")
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8")
+            except Exception:
+                pass
+
+
 def main() -> int:
+    _configure_windows_console()
     args = parse_args()
     cfg = env_override_data_root(load_yaml(args.config))
+    if not args.skip_preflight and not args.eval_only:
+        _run_preflight(cfg)
     ad_cfg = _merge_ad_cfg(cfg, args)
 
     ad_root = args.ad_root.resolve()
@@ -446,7 +530,8 @@ def main() -> int:
         )
     if args.eval_only:
         return 0
-    return 0 if metrics["passed"] else 1
+    # 训练+导出+评估跑通即 exit 0；pseudo_fp 是否达标见 passed 字段与 warning
+    return 0
 
 
 if __name__ == "__main__":

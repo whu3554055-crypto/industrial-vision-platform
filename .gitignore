@@ -49,4 +49,5 @@ logs/
 # Kaggle 打包产物（本机 upload 用，不入库）
 neu_det_kaggle.zip
 ivp_code.zip
+ad_kaggle.zip
 best_pt_kaggle.zip
