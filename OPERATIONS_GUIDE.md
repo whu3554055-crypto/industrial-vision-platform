@@ -167,9 +167,12 @@ os.chdir("/kaggle/working/industrial-vision-platform")
 
 **注意**：Kaggle 单次 session ≤9h，100 epoch 可能需 **Save & Run All** 续跑或减 batch。
 
-### 3.3 魔搭 ModelScope（国内网络友好，T1 推荐）
+### 3.3 魔搭 ModelScope（备选，非默认）
 
-**T1 fine-tune + yolo11n A/B 一键手册**：[`docs/training/STATION_A_T1_MODELSCOPE.md`](docs/training/STATION_A_T1_MODELSCOPE.md)
+> **工位 A 当前主路径**：[`STATION_A_V2_OPTIMAL_PATH.md`](docs/planning/STATION_A_V2_OPTIMAL_PATH.md)（WPJO + L4；T1 仅 Phase 3 可选）
+
+**T1 魔搭手册（备选）**：[`docs/training/STATION_A_T1_MODELSCOPE.md`](docs/training/STATION_A_T1_MODELSCOPE.md)  
+**本机 T1（Phase 3 可选）**：[`docs/training/STATION_A_T1_LOCAL.md`](docs/training/STATION_A_T1_LOCAL.md)
 
 ```powershell
 # 本机：打单包 zip

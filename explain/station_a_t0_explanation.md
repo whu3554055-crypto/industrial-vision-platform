@@ -135,6 +135,8 @@ T1 已于 2026-06-08 本机完成；**产线仍用 Phase1 best.pt + T0**，T1 �
 
 | 文件 | 用途 |
 |------|------|
+| [`docs/planning/STATION_A_V2_OPTIMAL_PATH.md`](../docs/planning/STATION_A_V2_OPTIMAL_PATH.md) | **工位 A 当前执行路线（权威）** |
+| [`docs/operations/STATION_A_WORK_RULES.md`](../docs/operations/STATION_A_WORK_RULES.md) | WPJO 规则与禁止清单 |
 | `station_a_defect/config.yaml` | 产线默认 conf、去重、per-class 阈值 |
 | `results/station_a/hard_cases_compare.json` | `--compare` 验收摘要 |
 | `results/station_a/per_class_conf.json` | val 标定明细（备份） |

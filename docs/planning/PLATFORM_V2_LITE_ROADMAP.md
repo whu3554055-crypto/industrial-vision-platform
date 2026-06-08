@@ -1,10 +1,12 @@
 # Platform V2-Lite 落地路线图
 
-**版本**: 1.0  
-**日期**: 2026-06-07  
+**版本**: 1.1  
+**日期**: 2026-06-08（工位 A 路径拍板）  
 **分支**: `feature/platform-v2-tva`（自 `main` 拉出）  
 **状态**: ✅ **Platform V2 第一里程碑**（完整 IVP-CAVE 为 **最终目标**）  
 **前置**: Phase 1 收尾（[`PROJECT_ACCEPTANCE.md`](../../PROJECT_ACCEPTANCE.md)）
+
+> ⚠️ **工位 A 执行权威**：[`STATION_A_V2_OPTIMAL_PATH.md`](STATION_A_V2_OPTIMAL_PATH.md) · 日常规则 [`STATION_A_WORK_RULES.md`](../operations/STATION_A_WORK_RULES.md)
 
 > **V2 两阶段拍板**  
 > - **第一里程碑**：**V2-Lite**（本文，L0–L5，约 6–8 周）— 先验收 FP/FN、Preset 融合、产线集成。  
@@ -103,13 +105,13 @@ Phase 1 难例根因（[`docs/journal/2026-06-06-station-a-hard-cases.md`](../..
 
 B 实拍标定 <0.5px、TensorRT、检验 PDF、DDP、光学选型表 — 见 [`PROJECT_VISION.md`](../../PROJECT_VISION.md) §3。
 
-### 推荐最小三件事
+### 推荐最小三件事（2026-06-08 修订）
 
-1. **后处理去重**（T0-1）  
-2. **fine-tune 50ep**（T1-1）  
-3. **PatchCore 单 AD**（L2）  
+1. **WPJO 后处理联合优化**（dedupe × per-class conf，val 搜、test 一次）  
+2. **L4 ROI 二阶段分类**（EfficientNet 复核，工业 MVI 标准做法）  
+3. **PatchCore + Preset**（REVIEW / B 工位实拍，**非** NEU 重复框主药）
 
-YOLOv11 A/B（T1-2）与 fine-tune **同一轮 Kaggle**，不单独占期。
+~~fine-tune 50ep 作为「最小三件事」~~ → 降至 **Phase 3 可选**（L1/T1 多次证伪）。详见 [`STATION_A_V2_OPTIMAL_PATH.md`](STATION_A_V2_OPTIMAL_PATH.md)。
 
 ---
 
@@ -155,15 +157,21 @@ model:
 
 ```mermaid
 flowchart TD
-    L0[L0 基线锁定] --> L1[L1 去重+fine-tune+11n A/B]
-    L1 --> L2[L2 PatchCore 单 AD]
-    L2 --> L3[L3 融合 Policy]
-    L3 --> Gate{FP 降 ≥40%?}
-    Gate -->|是| L5[L5 产线集成]
-    Gate -->|否| L4[L4 ROI CNN 可选]
-    L4 --> L5
+    L0[L0 基线锁定 T0] --> P0[Phase0 FP分型]
+    P0 --> P1[Phase1 WPJO后处理]
+    P1 --> G1{FP≤130?}
+    G1 -->|否| P2[Phase2 L4 ROI分类]
+    G1 -->|是| L5[L5 产线集成]
+    P2 --> G2{FP≤104?}
+    G2 -->|是| L5
+    G2 -->|否| P3[Phase3 靶向微调可选]
+    P3 --> L5
+    L2[L2 PatchCore 并行] -.-> L3[L3 REVIEW]
+    L3 -.-> L5
     L5 --> L6[L6 VLM 可选 → 完整 CAVE]
 ```
+
+> 详图与闸门：[`STATION_A_V2_OPTIMAL_PATH.md`](STATION_A_V2_OPTIMAL_PATH.md) §5。
 
 ### L0 — 基线锁定（第 1 周，本机）
 

@@ -138,27 +138,34 @@ Halcon/VisionPro：**用 OpenCV 实现同等流程**，文档中维护「算子�
 
 | 层级 | 模块 | 选型 | 备选 |
 |------|------|------|------|
-| T0 感知 | 目标检测 | **YOLOv8n**；L1 **yolo11n A/B** 后择优 | RT-DETR 实验 |
-| T0 感知 | 后处理 | 同类 IoU 去重 + 可选 per-class conf | WBF / soft-NMS |
-| T1 融合 | ROI AD | **PatchCore**（anomalib，DINOv2-ViT-S） | EfficientNet ROI 二分类（L4 A/B） |
+| T0 感知 | 目标检测 | **YOLOv8n Phase1**（**锁定**） | 11n/RTMDet **暂停主路径** |
+| T0 感知 | 后处理 | 同类 IoU 去重 + **WPJO 联合标定** per-class conf | WBF / soft-NMS |
+| T1 复核 | ROI 检后 | **EfficientNet-B0（L4，Phase 2 主杠杆）** | PatchCore 仅滤背景型 FP |
+| T1 融合 | ROI AD | **PatchCore**（anomalib）— **REVIEW/实拍** | 非 NEU 重复框主药 |
 | T3 决策 | Policy | YAML Preset + `fusion_trace` JSON | — |
-| 训练迭代 | fine-tune | 50ep from `best.pt` | 100ep 从零（不必要） |
+| 训练迭代 | fine-tune | **Phase 3 可选**；须 WPJO | 11n 冷启动 **禁止** |
 
-**2026-06-07 NEU 实测**：v1/v2 fine-tune 均未改善 test FP（相对 Phase1+去重）；产线保持 Phase1 权重。**yolo11n A/B 暂停**。见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。
+**权威执行路径**：[`docs/planning/STATION_A_V2_OPTIMAL_PATH.md`](docs/planning/STATION_A_V2_OPTIMAL_PATH.md)  
+**日常规则**：[`docs/operations/STATION_A_WORK_RULES.md`](docs/operations/STATION_A_WORK_RULES.md)
 
-**2026-06-09 NEU 实测（L2+L3 收口）**：PatchCore 本机训练/导出/ROI 打分 **跑通**；L3 `eval_fusion` 在 **FN≤基线+15** 约束下 test **FP 187→184（−3）**，`ad_score` 在 YOLO 检测 ROI **饱和**，ROI AD **无法**区分 TP 与 FP（主 FP 为重复框/类间混淆，框仍在缺陷纹理上）。**压 FP↓40% 的主杠杆改回 T0**（per-class conf + 去重调参），L3 定位为 **产线 Preset/架构（L5）+ 实拍扰动滤伪（B 工位）**，不再单靠 L3 闸机冲刺 NEU 数字。见 [`docs/journal/2026-06-09-station-a-l3-fusion-pitfalls.md`](docs/journal/2026-06-09-station-a-l3-fusion-pitfalls.md)。
+**2026-06-07 NEU 实测**：v1/v2 fine-tune 均未改善 test FP（相对 Phase1+去重）。见 [`docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md`](docs/journal/2026-06-07-station-a-l1-finetune-pitfalls.md)。
+
+**2026-06-08 T1 本机实测**：8n fine-tune per-class **FN194 FP197**；11n **FN226 FP144** — 均未 beat **T0 定版 FN186 FP174**；**不替换** `best.pt`。魔搭改本机；见 [`docs/journal/2026-06-08-station-a-t1-modelscope-pitfalls.md`](docs/journal/2026-06-08-station-a-t1-modelscope-pitfalls.md)、[`explain/station_a_t1_explanation.md`](explain/station_a_t1_explanation.md)。
+
+**2026-06-09 NEU 实测（L2+L3）**：PatchCore 跑通；L3 test FP 187→184；ROI AD 无法分 TP/FP。见 [`docs/journal/2026-06-09-station-a-l3-fusion-pitfalls.md`](docs/journal/2026-06-09-station-a-l3-fusion-pitfalls.md)。
 
 | 优先级 | 手段 | NEU 对症 | 状态 |
 |--------|------|----------|------|
-| **P0** | T0 同类 IoU 去重 + `dedupe_iou` 扫描 | 重复框 FP | L1.1 已接入，待扫参 |
-| **P0** | T0 **per-class conf**（val 标定，test 验收） | 类间混淆、低 conf 过杀 | **下一步** |
-| P1 | L3 `hybrid_gate` 保守 Preset + `fusion_trace` | 架构/L5；实拍粉尘反光 | 脚本已入库 |
-| 暂停 | 单靠 L3 全局 `t_ok` 压 FP | NEU 上伤 FN 或几乎无效 | 已验证 |
-| 暂停 | pseudo/GAN、yolo11n A/B | 不对症或成本高 | — |
+| **P0** | **WPJO**：dedupe × per-class 联合 val 标定 | 重复框 + 类间 FP | **下一步** |
+| **P0** | T0-3 soft-NMS / WBF | inclusion 密集重复框 | 待试 |
+| **P1** | **L4 ROI EfficientNet** 二阶段复核 | 类间混淆 FP | 待实现 |
+| P1 | L3 `hybrid_gate` + REVIEW | 架构/L5；实拍扰动 | 脚本已入库 |
+| P2 | Phase3：Copy-Paste + 8n 微调 + WPJO | crazing FN | **仅 P0/P1 不过** |
+| **暂停** | blind fine-tune / 11n 主路径 / 单靠 L3 压 NEU FP | 多次证伪 | ✅ |
+| **暂停** | 魔搭系统 pip、GAN pseudo 大改 | 环境/不对症 | ✅ |
 
-- Ultralytics 同 API；`config.yaml` → `architecture: yolo11n` 即可 A/B。
-- **不与去重/AD 替代**：11n 在 L1 与 8n fine-tune **同批对照**（fine-tune 已两次无效，11n **暂停**）；采纳需 FP/FN 不劣且 ONNX ms ≤ 基线×1.2。
-- 默认产线权重在 A/B 完成前保持 **yolov8n**。
+- **WPJO 硬规则**：任何新权重或后处理变更 → val 联合搜阈 → test **一次** → experiment_card；禁止旧 per-class 评新权重。
+- 默认产线权重保持 **yolov8n Phase1**；`ab/` 候选归档，不 silent 替换。
 
 ### IVP-CAVE 完整版增量（L6+）
 

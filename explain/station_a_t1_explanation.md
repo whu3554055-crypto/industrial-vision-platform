@@ -48,15 +48,17 @@
 1. `run_t1_local.py` 正式训练  
 2. `eval_t1_finetune_ab.py` 难例对比验收  
 
-### ▶ 建议下一步（按优先级）
+### ▶ 建议下一步（按 [`STATION_A_V2_OPTIMAL_PATH.md`](../docs/planning/STATION_A_V2_OPTIMAL_PATH.md)）
 
-| # | 动作 | 命令 / 文档 | 目的 |
-|---|------|-------------|------|
-| 1 | **保持产线权重不变** | 继续用 Phase1 `best.pt` + T0 后处理 | 当前 T1 未全面优于 T0 |
-| 2 | **（可选）对新权重重标定 per-class conf** | `eval_per_class_conf.py --weights checkpoints/station_a/ab/best_11n_finetune_v2.pt` | 11n FP 低，重标定后可能 FN 回落 |
-| 3 | **目视难例图** | `results/station_a/hard_cases_*_finetune_per_class/` | 确认 FP/FN 类型（重复框 vs 类间混淆） |
-| 4 | **进入 L2 PatchCore** | `docs/journal/2026-06-08-station-a-l2-patchcore-pitfalls.md` | 路线图 Tier2，用 Phase1 YOLO + AD 滤伪 |
-| 5 | **T1-3 数据侧**（后续） | crazing / rolled-in_scale 过采样 | 针对纹理类 FN |
+| # | 动作 | 文档 |
+|---|------|------|
+| 1 | **保持产线** Phase1 `best.pt` + T0 | [`STATION_A_WORK_RULES.md`](../docs/operations/STATION_A_WORK_RULES.md) |
+| 2 | **Phase 0** FP 分型 | OPTIMAL_PATH §5 |
+| 3 | **Phase 1** WPJO 联合标定 | 待 `eval_postprocess_joint.py` |
+| 4 | **Phase 2** L4 ROI 分类 | OPTIMAL_PATH §5 |
+| 5 | L2/L3 并行（REVIEW，非 NEU FP 主药） | L3 journal |
+
+~~仅重标定 11n~~ → 纳入 WPJO；~~盲目 fine-tune~~ → Phase 3 可选。
 
 ### ❌ 现在不要做
 

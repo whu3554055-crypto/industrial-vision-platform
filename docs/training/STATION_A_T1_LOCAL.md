@@ -1,6 +1,7 @@
 # 工位 A T1：本机执行（8n fine-tune + 11n A/B）
 
-> **默认路径**（V2-Lite T1-1 / T1-2）  
+> **默认路径**（V2-Lite T1 — **Phase 3 可选**，非当前主路径）  
+> **执行权威**：[`STATION_A_V2_OPTIMAL_PATH.md`](../planning/STATION_A_V2_OPTIMAL_PATH.md) · [`STATION_A_WORK_RULES.md`](../operations/STATION_A_WORK_RULES.md)  
 > **环境**：Windows、Python 3.12、根目录 `.venv`、**RTX 3060 Laptop 6GB**  
 > **为何改本机**：[`docs/journal/2026-06-08-station-a-t1-modelscope-pitfalls.md`](../journal/2026-06-08-station-a-t1-modelscope-pitfalls.md)  
 > **验收解读**：[`explain/station_a_t1_explanation.md`](../../explain/station_a_t1_explanation.md)  
@@ -94,11 +95,9 @@ python station_a_defect\scripts\eval_t1_finetune_ab.py
 
 ## 4. 训练完成后下一步
 
-1. **不要**替换 `checkpoints/station_a/best.pt`（本次 T1 未全面优于 T0）  
-2. **（可选）** 对 11n 重标定 per-class：`eval_per_class_conf.py --weights ab/best_11n_finetune_v2.pt`  
-3. **目视** `results/station_a/hard_cases_*_finetune_per_class/` 难例图  
-4. **进入 L2** PatchCore AD（[`docs/journal/2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)）  
-5. 是否换 RTMDet/DINO：见 [`explain/detector_family_yolo_rtmdet_dino.md`](../../explain/detector_family_yolo_rtmdet_dino.md) — **当前不建议**
+见 **[`STATION_A_V2_OPTIMAL_PATH.md`](../planning/STATION_A_V2_OPTIMAL_PATH.md)** · **[`STATION_A_WORK_RULES.md`](../operations/STATION_A_WORK_RULES.md)**。
+
+T1 未 beat T0：**不换 `best.pt`** → **Phase 0 FP 分型 + Phase 1 WPJO**（当前 P0）。
 
 ---
 

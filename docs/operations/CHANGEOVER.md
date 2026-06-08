@@ -9,9 +9,9 @@
 | 触发 | 动作 |
 |------|------|
 | 新增缺陷类 | 更新 `data.yaml` 类别 + 增标 ≥50 张/类 |
-| 模型过杀高（难例 model_fp 多） | Kaggle 重训或 fine-tune |
-| 漏检不可接受 | 降 conf 或增训难例 |
-| 产线节拍够、精度够 | **不换**，只更新阈值 |
+| 模型过杀高（难例 model_fp 多） | **先 WPJO 后处理**（见 [`STATION_A_WORK_RULES.md`](../operations/STATION_A_WORK_RULES.md)）；再考虑 Phase 3 微调 |
+| 漏检不可接受 | per-class 降阈（val 标定）或 T1-3 过采样；**禁止** test 调参 |
+| 产线节拍够、精度够 | **不换**，只更新 preset（须 experiment_card） |
 
 ---
 

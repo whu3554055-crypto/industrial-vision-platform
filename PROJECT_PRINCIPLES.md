@@ -66,6 +66,7 @@ flowchart LR
 ```
 
 - 重大选型变更先更新 `ALGORITHM_DECISION.md`
+- **工位 A 检测/后处理/换权重**：必须先读 [`docs/planning/STATION_A_V2_OPTIMAL_PATH.md`](docs/planning/STATION_A_V2_OPTIMAL_PATH.md) 与 [`docs/operations/STATION_A_WORK_RULES.md`](docs/operations/STATION_A_WORK_RULES.md)（WPJO、experiment_card、禁止清单）
 - Git：仅你要求时提交；小粒度、中文 message
 
 ---
