@@ -167,11 +167,23 @@ os.chdir("/kaggle/working/industrial-vision-platform")
 
 **注意**：Kaggle 单次 session ≤9h，100 epoch 可能需 **Save & Run All** 续跑或减 batch。
 
-### 3.3 魔搭 ModelScope（国内网络友好）
+### 3.3 魔搭 ModelScope（国内网络友好，T1 推荐）
 
-1. [魔搭社区](https://modelscope.cn) → 创建 **GPU Notebook**（免费额度视活动而定）
-2. 同步代码与数据（Git 或 OSS）
-3. 命令同 AutoDL
+**T1 fine-tune + yolo11n A/B 一键手册**：[`docs/training/STATION_A_T1_MODELSCOPE.md`](docs/training/STATION_A_T1_MODELSCOPE.md)
+
+```powershell
+# 本机：打单包 zip
+python station_a_defect\scripts\pack_modelscope_upload.py
+```
+
+魔搭终端（解压后）：
+
+```bash
+export IVP_ROOT=/mnt/workspace/industrial-vision-platform
+python station_a_defect/scripts/bootstrap_modelscope_t1.py
+```
+
+回本机：`eval_t1_finetune_ab.py --zip modelscope_t1_output.zip`
 
 ### 3.4 平台对比
 

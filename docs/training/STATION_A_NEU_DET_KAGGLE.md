@@ -850,6 +850,7 @@ python deploy\benchmark.py --model checkpoints\station_a\best.onnx
 
 ## 13. 相关文档
 
+- **魔搭 T1 一键（国内备选）**：[`STATION_A_T1_MODELSCOPE.md`](STATION_A_T1_MODELSCOPE.md)
 - L2 踩坑 journal：[`2026-06-08-station-a-l2-patchcore-pitfalls.md`](../journal/2026-06-08-station-a-l2-patchcore-pitfalls.md)
 - V2-Lite L2 路线图：[`PLATFORM_V2_LITE_ROADMAP.md`](../planning/PLATFORM_V2_LITE_ROADMAP.md) §L2
 - AutoDL 主路径（付费、更快）：[`STATION_A_NEU_DET_CLOUD.md`](STATION_A_NEU_DET_CLOUD.md)

@@ -297,6 +297,7 @@ python deploy\benchmark.py --model checkpoints\station_a\best.onnx
 | **零预算 + 一键云端训练（仅看 mAP/API）** | Roboflow Public → [`STATION_A_NEU_DET_ROBOFLOW.md`](STATION_A_NEU_DET_ROBOFLOW.md) §5 |
 | **零预算 + 要本机 best.pt（Roboflow 管数据）** | Roboflow Export + Kaggle `train.py` → 同上文档 §7B |
 | 双卡 DDP 实验 | AutoDL 2×4090 |
+| **T1 fine-tune + 11n A/B（国内免费）** | **魔搭** → [`STATION_A_T1_MODELSCOPE.md`](STATION_A_T1_MODELSCOPE.md) |
 | 国内下载 HuggingFace 慢 | 魔搭 Notebook（命令同 AutoDL §2.3–2.5） |
 
 ---
